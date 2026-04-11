@@ -17,6 +17,9 @@ dist/
 .env
 *.env.local
 
+# Maven proxy config (local only)
+**/.mvn/jvm.config
+
 # OS
 .DS_Store
 Thumbs.db
