@@ -76,10 +76,10 @@
    - 依赖：步骤 1
    - 文件: `backend/src/main/java/com/corpinsight/service/LogoService.java`
    - 验收标准：
-     - [ ] 输入已知域名（如 microsoft.com）能返回非空的 Logo 图片 byte[]
-     - [ ] Logo 图片尺寸合理，可嵌入文档
-     - [ ] 所有 Logo 源均失败时，返回文字占位图而非抛异常
-     - [ ] 并发获取多个 Logo 时无线程安全问题
+     - [x] 输入已知域名（如 microsoft.com）能返回非空的 Logo 图片 byte[]
+     - [x] Logo 图片尺寸合理，可嵌入文档
+     - [x] 所有 Logo 源均失败时，返回文字占位图而非抛异常
+     - [x] 并发获取多个 Logo 时无线程安全问题
 
 ### Phase 3: 文档生成
 
