@@ -9,7 +9,7 @@
 | 决策项 | 选择 |
 |--------|------|
 | 前端 | Vue 3 + Vite |
-| 后端 | Java Spring Boot |
+| 后端 | Java 21 + Spring Boot 3.5.13 |
 | AI 模型 | DeepSeek |
 | 输出格式 | PDF + DOCX + PPTX（三选一，用户选择）|
 | 公司范围 | 全球上市公司 |
