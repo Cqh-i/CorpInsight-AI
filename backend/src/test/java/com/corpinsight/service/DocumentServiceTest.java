@@ -3,12 +3,16 @@ package com.corpinsight.service;
 import com.corpinsight.model.CompanySnapshot;
 import com.corpinsight.model.CompanySnapshot.Customer;
 import com.corpinsight.model.CompanySnapshot.RevenueSegment;
+import org.apache.poi.xslf.usermodel.XMLSlideShow;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -96,5 +100,47 @@ class DocumentServiceTest {
 
         assertNotNull(pdf);
         assertTrue(pdf.length > 500);
+    }
+
+    // ============================= PPTX =============================
+
+    @Test
+    void generatePptx_returnsValidPptx() throws IOException {
+        CompanySnapshot snapshot = buildSnapshot();
+        byte[] chartPng = chartService.generatePieChartNoLegend(snapshot.getRevenueSegments());
+        byte[] pptx = documentService.generatePptx(snapshot, chartPng);
+
+        assertNotNull(pptx);
+        assertTrue(pptx.length > 1000, "PPTX should have reasonable size, got " + pptx.length);
+
+        // Verify it's a valid PPTX (ZIP-based OOXML)
+        try (XMLSlideShow show = new XMLSlideShow(new ByteArrayInputStream(pptx))) {
+            assertEquals(1, show.getSlides().size(), "Should have exactly 1 slide");
+        }
+    }
+
+    @Test
+    void generatePptx_withNoLogos_usesTextFallback() throws IOException {
+        CompanySnapshot snapshot = buildSnapshot();
+        snapshot.getCustomers().forEach(c -> c.setLogoBytes(null));
+        byte[] chartPng = chartService.generatePieChartNoLegend(snapshot.getRevenueSegments());
+        byte[] pptx = documentService.generatePptx(snapshot, chartPng);
+
+        assertNotNull(pptx);
+        try (XMLSlideShow show = new XMLSlideShow(new ByteArrayInputStream(pptx))) {
+            assertEquals(1, show.getSlides().size());
+        }
+    }
+
+    @Test
+    void generatePptx_withNullChart_stillGenerates() throws IOException {
+        CompanySnapshot snapshot = buildSnapshot();
+        byte[] pptx = documentService.generatePptx(snapshot, null);
+
+        assertNotNull(pptx);
+        assertTrue(pptx.length > 500);
+        try (XMLSlideShow show = new XMLSlideShow(new ByteArrayInputStream(pptx))) {
+            assertEquals(1, show.getSlides().size());
+        }
     }
 }

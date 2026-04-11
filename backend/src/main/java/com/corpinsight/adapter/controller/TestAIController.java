@@ -105,4 +105,21 @@ public class TestAIController {
                 .contentType(MediaType.APPLICATION_PDF)
                 .body(pdf);
     }
+
+    @GetMapping("/test/pptx")
+    public ResponseEntity<byte[]> testPptx(
+            @RequestParam(defaultValue = "Intel") String company,
+            @RequestParam(defaultValue = "en") String language) {
+        CompanySnapshot snapshot = aiService.fetchCompanyData(company, language);
+        logoService.fetchLogos(snapshot.getCustomers());
+        byte[] chartPng = chartService.generatePieChartNoLegend(snapshot.getRevenueSegments());
+        byte[] pptx = documentService.generatePptx(snapshot, chartPng);
+
+        String filename = snapshot.getTicker() + "_CompanySnapshot.pptx";
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + filename + "\"")
+                .contentType(MediaType.parseMediaType(
+                        "application/vnd.openxmlformats-officedocument.presentationml.presentation"))
+                .body(pptx);
+    }
 }

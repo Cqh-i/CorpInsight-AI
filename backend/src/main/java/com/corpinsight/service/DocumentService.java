@@ -22,11 +22,22 @@ import com.itextpdf.layout.properties.HorizontalAlignment;
 import com.itextpdf.layout.properties.TextAlignment;
 import com.itextpdf.layout.properties.UnitValue;
 import com.itextpdf.layout.properties.VerticalAlignment;
+import org.apache.poi.sl.usermodel.PictureData;
+import org.apache.poi.sl.usermodel.TextParagraph;
+import org.apache.poi.xslf.usermodel.XMLSlideShow;
+import org.apache.poi.xslf.usermodel.XSLFPictureData;
+import org.apache.poi.xslf.usermodel.XSLFPictureShape;
+import org.apache.poi.xslf.usermodel.XSLFSlide;
+import org.apache.poi.xslf.usermodel.XSLFTextBox;
+import org.apache.poi.xslf.usermodel.XSLFTextParagraph;
+import org.apache.poi.xslf.usermodel.XSLFTextRun;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import java.awt.Color;
+import java.awt.Dimension;
+import java.awt.geom.Rectangle2D;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.util.List;
@@ -224,6 +235,221 @@ public class DocumentService {
             container.add(chartTable);
         }
     }
+
+    // AWT palette for PPTX legend
+    private static final Color[] AWT_PALETTE = {
+            new Color(0x42, 0x85, 0xF4), new Color(0xEA, 0x43, 0x35),
+            new Color(0xFB, 0xBC, 0x05), new Color(0x34, 0xA8, 0x53),
+            new Color(0xFF, 0x69, 0x12), new Color(0x9C, 0x27, 0xB0),
+            new Color(0x00, 0xBC, 0xD4), new Color(0x79, 0x55, 0x48),
+    };
+    private static final Color AWT_TITLE = new Color(0x1A, 0x56, 0xDB);
+    private static final Color AWT_TEXT = new Color(0x33, 0x33, 0x33);
+    private static final Color AWT_DIVIDER = new Color(0xCC, 0xCC, 0xCC);
+
+    // Slide dimensions in EMU (1 inch = 914400 EMU)
+    private static final int EMU = 914400;
+    private static final int SLIDE_W = (int) (13.333 * EMU);
+    private static final int SLIDE_H = (int) (7.5 * EMU);
+
+    // ============================= PPTX =============================
+
+    public byte[] generatePptx(CompanySnapshot snapshot, byte[] chartPng) {
+        try (XMLSlideShow pptx = new XMLSlideShow();
+             ByteArrayOutputStream baos = new ByteArrayOutputStream()) {
+            pptx.setPageSize(new Dimension(SLIDE_W / EMU * 72, SLIDE_H / EMU * 72));
+
+            XSLFSlide slide = pptx.createSlide();
+
+            // --- Top-left quadrant: Employees & Location + Select Customers ---
+            double leftW = 5.8;  // inches
+            double margin = 0.6;
+
+            // Section title: Employees & Location
+            double y = 0.4;
+            addPptxSectionTitle(slide, "Employees & Location", margin, y, leftW);
+            y += 0.45;
+
+            // Employee count
+            XSLFTextBox empBox = slide.createTextBox();
+            empBox.setAnchor(new Rectangle2D.Double(margin * 72, y * 72, leftW * 72, 0.4 * 72));
+            XSLFTextParagraph empPara = empBox.addNewTextParagraph();
+            empPara.setTextAlign(TextParagraph.TextAlign.CENTER);
+            XSLFTextRun empCount = empPara.addNewTextRun();
+            empCount.setText(snapshot.getEmployeeCount());
+            empCount.setFontSize(20.0);
+            empCount.setBold(true);
+            empCount.setFontColor(AWT_TEXT);
+            XSLFTextRun empLabel = empPara.addNewTextRun();
+            empLabel.setText("  total employees");
+            empLabel.setFontSize(11.0);
+            empLabel.setFontColor(AWT_TEXT);
+            y += 0.45;
+
+            // Founded year
+            XSLFTextBox foundedBox = slide.createTextBox();
+            foundedBox.setAnchor(new Rectangle2D.Double(margin * 72, y * 72, leftW * 72, 0.3 * 72));
+            XSLFTextParagraph foundedPara = foundedBox.addNewTextParagraph();
+            foundedPara.setTextAlign(TextParagraph.TextAlign.CENTER);
+            XSLFTextRun foundedPre = foundedPara.addNewTextRun();
+            foundedPre.setText("Founded in year ");
+            foundedPre.setFontSize(11.0);
+            foundedPre.setFontColor(AWT_TEXT);
+            XSLFTextRun foundedVal = foundedPara.addNewTextRun();
+            foundedVal.setText(String.valueOf(snapshot.getFoundedYear()));
+            foundedVal.setFontSize(11.0);
+            foundedVal.setBold(true);
+            foundedVal.setFontColor(AWT_TEXT);
+            y += 0.3;
+
+            // Headquarters
+            XSLFTextBox hqBox = slide.createTextBox();
+            hqBox.setAnchor(new Rectangle2D.Double(margin * 72, y * 72, leftW * 72, 0.3 * 72));
+            XSLFTextParagraph hqPara = hqBox.addNewTextParagraph();
+            hqPara.setTextAlign(TextParagraph.TextAlign.CENTER);
+            XSLFTextRun hqPre = hqPara.addNewTextRun();
+            hqPre.setText("Headquartered in ");
+            hqPre.setFontSize(11.0);
+            hqPre.setFontColor(AWT_TEXT);
+            XSLFTextRun hqVal = hqPara.addNewTextRun();
+            hqVal.setText(snapshot.getHeadquarters());
+            hqVal.setFontSize(11.0);
+            hqVal.setBold(true);
+            hqVal.setFontColor(AWT_TEXT);
+            y += 0.55;
+
+            // Section title: Select Customers
+            addPptxSectionTitle(slide, "Select Customers", margin, y, leftW);
+            y += 0.45;
+
+            // Customer logos in 3-column grid
+            addPptxCustomerLogos(pptx, slide, snapshot.getCustomers(), margin, y, leftW);
+
+            // --- Bottom-right quadrant: Revenue Composition ---
+            double rightX = 7.0;
+            double rightW = 5.8;
+            double rightY = 3.8;
+
+            addPptxSectionTitle(slide, "Revenue Composition", rightX, rightY, rightW);
+            rightY += 0.45;
+
+            // Pie chart + legend side by side
+            if (chartPng != null && chartPng.length > 0) {
+                double chartSize = 2.6; // inches
+                XSLFPictureData picData = pptx.addPicture(chartPng, PictureData.PictureType.PNG);
+                XSLFPictureShape pic = slide.createPicture(picData);
+                pic.setAnchor(new Rectangle2D.Double(rightX * 72, rightY * 72,
+                        chartSize * 72, chartSize * 72));
+
+                // Legend to the right of chart
+                double legendX = rightX + chartSize + 0.3;
+                double legendW = rightW - chartSize - 0.3;
+                addPptxLegend(slide, snapshot.getRevenueSegments(), legendX, rightY + 0.2, legendW);
+            }
+
+            pptx.write(baos);
+            byte[] result = baos.toByteArray();
+            log.info("Generated PPTX: {} bytes", result.length);
+            return result;
+        } catch (IOException e) {
+            throw new RuntimeException("Failed to generate PPTX", e);
+        }
+    }
+
+    private void addPptxSectionTitle(XSLFSlide slide, String title,
+                                     double x, double y, double w) {
+        XSLFTextBox box = slide.createTextBox();
+        box.setAnchor(new Rectangle2D.Double(x * 72, y * 72, w * 72, 0.35 * 72));
+        box.setBottomInset(0);
+        XSLFTextParagraph para = box.addNewTextParagraph();
+        para.setTextAlign(TextParagraph.TextAlign.CENTER);
+        XSLFTextRun run = para.addNewTextRun();
+        run.setText(title);
+        run.setFontSize(14.0);
+        run.setBold(true);
+        run.setFontColor(AWT_TITLE);
+
+        // Divider line below title
+        XSLFTextBox divider = slide.createTextBox();
+        double divY = y + 0.32;
+        double pad = w * 0.1;
+        divider.setAnchor(new Rectangle2D.Double((x + pad) * 72, divY * 72, (w - 2 * pad) * 72, 0.02 * 72));
+        divider.setFillColor(AWT_DIVIDER);
+    }
+
+    private void addPptxCustomerLogos(XMLSlideShow pptx, XSLFSlide slide,
+                                      List<Customer> customers,
+                                      double startX, double startY, double areaW) {
+        int count = Math.min(customers.size(), 6);
+        int cols = 3;
+        double logoSize = 0.55; // inches per logo
+        double cellW = areaW / cols;
+        double cellH = 0.75;
+
+        for (int i = 0; i < count; i++) {
+            int col = i % cols;
+            int row = i / cols;
+            double cx = startX + col * cellW + (cellW - logoSize) / 2;
+            double cy = startY + row * cellH + (cellH - logoSize) / 2;
+
+            Customer c = customers.get(i);
+            if (c.getLogoBytes() != null && c.getLogoBytes().length > 0) {
+                try {
+                    XSLFPictureData picData = pptx.addPicture(c.getLogoBytes(), PictureData.PictureType.PNG);
+                    XSLFPictureShape pic = slide.createPicture(picData);
+                    pic.setAnchor(new Rectangle2D.Double(cx * 72, cy * 72,
+                            logoSize * 72, logoSize * 72));
+                    continue;
+                } catch (Exception e) {
+                    log.warn("Failed to embed PPTX logo for {}, using text", c.getName());
+                }
+            }
+            // Text fallback
+            XSLFTextBox fallback = slide.createTextBox();
+            fallback.setAnchor(new Rectangle2D.Double(
+                    (startX + col * cellW) * 72, cy * 72, cellW * 72, logoSize * 72));
+            XSLFTextParagraph p = fallback.addNewTextParagraph();
+            p.setTextAlign(TextParagraph.TextAlign.CENTER);
+            XSLFTextRun r = p.addNewTextRun();
+            r.setText(c.getName());
+            r.setFontSize(10.0);
+            r.setFontColor(AWT_TEXT);
+        }
+    }
+
+    private void addPptxLegend(XSLFSlide slide, List<RevenueSegment> segments,
+                               double x, double y, double w) {
+        XSLFTextBox box = slide.createTextBox();
+        box.setAnchor(new Rectangle2D.Double(x * 72, y * 72, w * 72, 2.5 * 72));
+
+        for (int i = 0; i < segments.size(); i++) {
+            RevenueSegment seg = segments.get(i);
+            XSLFTextParagraph para = box.addNewTextParagraph();
+            para.setSpaceBefore(2.0);
+            para.setSpaceAfter(2.0);
+
+            // Colored square
+            XSLFTextRun square = para.addNewTextRun();
+            square.setText("\u25A0 ");
+            square.setFontSize(10.0);
+            square.setFontColor(AWT_PALETTE[i % AWT_PALETTE.length]);
+
+            // Segment name
+            XSLFTextRun name = para.addNewTextRun();
+            name.setText(seg.getName() + ": ");
+            name.setFontSize(9.0);
+            name.setFontColor(AWT_TEXT);
+
+            // Percentage
+            XSLFTextRun pct = para.addNewTextRun();
+            pct.setText(String.format("%.1f%%", seg.getPercentage()));
+            pct.setFontSize(9.0);
+            pct.setBold(true);
+            pct.setFontColor(AWT_TEXT);
+        }
+    }
+
+    // ============================= PDF ==============================
 
     private Paragraph createSectionTitle(String title, PdfFont boldFont) {
         return new Paragraph(title)
