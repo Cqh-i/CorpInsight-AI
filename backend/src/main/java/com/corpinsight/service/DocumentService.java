@@ -504,10 +504,10 @@ public class DocumentService {
             removeDocxTableBorders(table);
             setDocxColumnWidths(table, 7339);
 
-            // Fix row heights to split page evenly — prevent content overflow to 2nd page
-            // Available height = (11906 - 720*2) twips = 10466; each row = 5233 twips
+            // Fix row heights — leave ~20 twips for the mandatory trailing paragraph
+            // Available height = (11906 - 720*2) twips = 10466; table = 10446; each row = 5223
             for (XWPFTableRow row : table.getRows()) {
-                row.setHeight(5233);
+                row.setHeight(5223);
                 row.getCtRow().getTrPr().getTrHeightArray(0).setHRule(
                         org.openxmlformats.schemas.wordprocessingml.x2006.main.STHeightRule.EXACT);
             }
@@ -522,6 +522,14 @@ public class DocumentService {
             // Bottom-right: Revenue Composition
             XWPFTableCell bottomRight = table.getRow(1).getCell(1);
             addDocxRevenueSection(bottomRight, snapshot.getRevenueSegments(), chartPng);
+
+            // Minimize the mandatory trailing paragraph to prevent a blank second page
+            XWPFParagraph trailing = doc.createParagraph();
+            trailing.setSpacingBefore(0);
+            trailing.setSpacingAfter(0);
+            CTPPr trailingPPr = trailing.getCTP().addNewPPr();
+            trailingPPr.addNewSpacing().setLine(BigInteger.valueOf(1));
+            trailingPPr.addNewRPr().addNewSz().setVal(BigInteger.valueOf(2));
 
             doc.write(baos);
             byte[] result = baos.toByteArray();
