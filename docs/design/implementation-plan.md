@@ -25,8 +25,8 @@
 
 ### Phase 1: 项目脚手架搭建
 
-1. **初始化 Spring Boot 项目** — 使用 Maven，添加依赖：Spring Web、Apache POI、iText、OkHttp/RestTemplate（调用 DeepSeek）、Jackson。配置 `application.yml`（DeepSeek API Key、端口等）。
-   - 文件: `backend/pom.xml`, `backend/src/main/resources/application.yml`
+1. **初始化 Spring Boot 项目** — 使用 Maven，添加依赖：Spring Web、Apache POI、iText、OkHttp/RestTemplate（调用 DeepSeek）、Gson。配置 `application.properties`（DeepSeek API Key、端口等）。
+   - 文件: `backend/pom.xml`, `backend/src/main/resources/application.properties`
 
 2. **初始化 Vue 3 + Vite 前端** — *可与步骤 1 并行*。创建 Vue 项目，安装 axios，配置 vite 代理到后端。
    - 文件: `frontend/package.json`, `frontend/vite.config.js`
@@ -145,7 +145,7 @@ CorpInsight AI/
 │   │       ├── ChartService.java            # 饼图生成
 │   │       └── DocumentService.java         # 三种格式文档生成
 │   └── src/main/resources/
-│       └── application.yml
+│       └── application.properties
 ├── frontend/
 │   ├── index.html
 │   ├── package.json
@@ -175,7 +175,7 @@ CorpInsight AI/
 - `com.itextpdf:itext7-core` (7.2+) — PDF
 - `org.icepear.echarts:echarts-java` — 饼图（若不可行则回退 `org.jfree:jfreechart`）
 - `com.squareup.okhttp3:okhttp` — HTTP 客户端
-- `com.fasterxml.jackson.core:jackson-databind` — JSON 解析
+- `com.google.code.gson:gson` — JSON 解析
 
 ### Frontend (npm)
 
