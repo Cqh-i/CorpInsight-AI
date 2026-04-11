@@ -26,31 +26,59 @@
 ### Phase 1: 项目脚手架搭建
 
 1. **初始化 Spring Boot 项目** — 使用 Maven，添加依赖：Spring Web、Apache POI、iText、OkHttp/RestTemplate（调用 DeepSeek）、Gson。配置 `application.properties`（DeepSeek API Key、端口等）。
+   - 依赖：无
    - 文件: `backend/pom.xml`, `backend/src/main/resources/application.properties`
+   - 验收标准：
+     - [ ] `mvn clean compile` 编译成功，无报错
+     - [ ] `mvn spring-boot:run` 启动后控制台输出 Spring Boot banner，监听配置端口
+     - [ ] 访问 `http://localhost:{port}` 返回 404（无 Controller 但服务正常运行）
 
-2. **初始化 Vue 3 + Vite 前端** — *可与步骤 1 并行*。创建 Vue 项目，安装 axios，配置 vite 代理到后端。
+2. **初始化 Vue 3 + Vite 前端** — 创建 Vue 项目，安装 axios，配置 vite 代理到后端。
+   - 依赖：无
    - 文件: `frontend/package.json`, `frontend/vite.config.js`
+   - 验收标准：
+     - [ ] `npm install` 安装成功，无报错
+     - [ ] `npm run dev` 启动后浏览器访问显示 Vue 默认页面
+     - [ ] `vite.config.js` 中配置了后端 API 代理规则
 
 ### Phase 2: 数据层 — AI 集成与 Logo 获取
 
 3. **定义数据模型 `CompanySnapshot`** — 包含字段：companyName, ticker, employeeCount, foundedYear, headquarters, customers (List of Customer with name/logoUrl/logoBytes), revenueSegments (List of Segment with name/percentage)。
+   - 依赖：步骤 1
    - 文件: `backend/src/main/java/com/corpinsight/model/CompanySnapshot.java`
+   - 验收标准：
+     - [ ] 模型类编译通过
+     - [ ] 包含所有必要字段：companyName, ticker, employeeCount, foundedYear, headquarters, customers, revenueSegments
+     - [ ] Customer 和 RevenueSegment 内部类/实体定义完整
 
-4. **实现 `AIService`** — *依赖步骤 3*。调用 DeepSeek API，设计 prompt 要求返回 JSON 格式的结构化数据。要点：
+4. **实现 `AIService`** — 调用 DeepSeek API，设计 prompt 要求返回 JSON 格式的结构化数据。要点：
    - Prompt 需明确要求返回：员工数、成立年份、总部、主要客户（含公司官网域名用于获取 Logo）、营收板块及百分比
    - 使用 DeepSeek 的 JSON mode（`response_format: {"type": "json_object"}`）确保结构化输出
    - 解析响应并映射到 `CompanySnapshot`
    - 多语言：根据用户选择的语言（中/英）调整 prompt 和输出语言
    - 错误处理：API 超时重试、JSON 解析失败回退
+   - 依赖：步骤 3
    - 文件: `backend/src/main/java/com/corpinsight/service/AIService.java`
+   - 验收标准：
+     - [ ] 输入 "Intel" 能返回包含员工数、成立年份、总部的结构化数据
+     - [ ] 返回的客户列表包含公司名称和域名
+     - [ ] 返回的营收板块百分比之和约等于 100%
+     - [ ] 选择中文时，输出数据为中文；选择英文时，输出数据为英文
+     - [ ] API 调用失败时抛出明确异常，不会无声失败
 
-5. **实现 `LogoService`** — *可与步骤 4 并行*。获取客户公司 Logo 图片：
+5. **实现 `LogoService`** — 获取客户公司 Logo 图片：
    - 策略一：使用 AI 返回的公司域名，通过 Logo.dev API (`https://img.logo.dev/{domain}?token={key}`) 获取（Clearbit Logo API 已于 2025 年停服，Logo.dev 是其官方继任者）
    - 策略二：使用 Google Favicon API (`https://www.google.com/s2/favicons?domain={domain}&sz=128`) 回退
    - 策略三：Brandfetch 或其他免费 API 回退
    - 最终回退：若所有图片源失败，生成带公司名称的文字占位图
    - 下载图片为 byte[] 存入 CompanySnapshot
+   - 依赖：步骤 1
    - 文件: `backend/src/main/java/com/corpinsight/service/LogoService.java`
+   - 验收标准：
+     - [ ] 输入已知域名（如 microsoft.com）能返回非空的 Logo 图片 byte[]
+     - [ ] Logo 图片尺寸合理，可嵌入文档
+     - [ ] 所有 Logo 源均失败时，返回文字占位图而非抛异常
+     - [ ] 并发获取多个 Logo 时无线程安全问题
 
 ### Phase 3: 文档生成
 
@@ -59,42 +87,71 @@
    - 服务端渲染为 PNG 图片（可能需要 Playwright/Headless Chrome 来渲染 ECharts，或使用 ECharts Java 的 `ImageRender`）
    - **备选方案**：如果 ECharts Java 服务端渲染过于复杂，回退到 JFreeChart 纯 Java 渲染（无需浏览器依赖）
    - 返回 byte[] PNG 图片
+   - 依赖：步骤 1
    - 文件: `backend/src/main/java/com/corpinsight/service/ChartService.java`
+   - 验收标准：
+     - [ ] 输入多个板块名称和百分比，返回非空的 PNG byte[]
+     - [ ] 生成的 PNG 可正常显示为饼图图片
+     - [ ] 饼图包含百分比标签和图例
+     - [ ] 颜色方案清晰可辨，各板块颜色不混淆
 
-7. **实现 `DocumentService` — PDF 生成** — *依赖步骤 5、6*：
-   - 使用 iText 7 生成 PDF
+7. **实现 `DocumentService` — PDF 生成** — 使用 iText 7 生成 PDF：
    - 布局：页面分为左右两列
      - 左上：标题 "Employees & Location"，居中显示员工数、成立年份、总部
      - 左中下：标题 "Select Customers"，Logo 网格（3×2，最多 6 个）
      - 右下：标题 "Revenue Composition"，嵌入饼图 PNG + 图例文字
      - 右上和左下留白，形成对角线布局
    - 使用绝对定位 (`canvas` / `Table`) 精确控制各区域位置
+   - 依赖：步骤 5、6
    - 文件: `backend/src/main/java/com/corpinsight/service/DocumentService.java`
+   - 验收标准：
+     - [ ] 生成的 PDF 可正常打开，无损坏
+     - [ ] 员工信息位于左上方
+     - [ ] 客户 Logo 以图片形式显示在左侧中下方，3×2 网格排列
+     - [ ] 营收饼图位于右下方，含百分比标签和图例
+     - [ ] 右上和左下留白，布局与参考文件一致
 
-8. **实现 `DocumentService` — PPTX 生成** — *可与步骤 7 并行*：
-   - 使用 Apache POI XSLF 生成 PPTX
+8. **实现 `DocumentService` — PPTX 生成** — 使用 Apache POI XSLF 生成 PPTX：
    - 一张幻灯片，使用绝对坐标定位文本框和图片
    - 左上区域放置员工信息文本框 + Logo 图片
    - 右下区域放置饼图 PNG + 图例文本框
+   - 依赖：步骤 5、6
    - 文件: 同 `DocumentService.java`，新增方法
+   - 验收标准：
+     - [ ] 生成的 PPTX 可正常打开，无损坏
+     - [ ] 布局与 PDF 版保持一致（左上员工+Logo，右下饼图）
+     - [ ] Logo 图片清晰可辨，无变形
+     - [ ] 饼图和图例完整显示
 
-9. **实现 `DocumentService` — DOCX 生成** — *可与步骤 7 并行*：
-   - 使用 Apache POI XWPF 生成 DOCX
+9. **实现 `DocumentService` — DOCX 生成** — 使用 Apache POI XWPF 生成 DOCX：
    - 使用 Table 布局控制左右区域（隐藏边框的 2 列表格）
    - 左列：员工信息段落 + Logo 图片表格（3×2）
    - 右列：空白 + 营收构成标题 + 饼图图片 + 图例段落
+   - 依赖：步骤 5、6
    - 文件: 同 `DocumentService.java`，新增方法
+   - 验收标准：
+     - [ ] 生成的 DOCX 可正常打开，无损坏
+     - [ ] 布局与 PDF 版保持一致（左上员工+Logo，右下饼图）
+     - [ ] 表格边框不可见，布局自然
+     - [ ] Logo 图片和饼图正确嵌入
 
 ### Phase 4: API 与前端集成
 
-10. **实现 `CompanyController`** — *依赖步骤 4、7/8/9*：
+10. **实现 `CompanyController`** — REST API 接口：
     - `POST /api/generate` — 接收 `{ company: string, format: "pdf"|"docx"|"pptx", language: "en"|"zh" }`
     - 调用 AIService → LogoService → ChartService → DocumentService
     - 返回生成的文件（`Content-Disposition: attachment; filename="NVDA_CompanySnapshot.pdf"`）
     - 错误处理：统一异常处理，返回 4xx/5xx JSON 错误信息
+    - 依赖：步骤 4、7、8、9
     - 文件: `backend/src/main/java/com/corpinsight/controller/CompanyController.java`
+    - 验收标准：
+      - [ ] 发送合法请求后返回 200 和对应格式的文件
+      - [ ] 响应 Header 包含正确的 Content-Type 和 Content-Disposition
+      - [ ] company 为空时返回 400 错误
+      - [ ] format 不合法时返回 400 错误
+      - [ ] AI API 调用失败时返回 500 并附带错误信息
 
-11. **实现前端 UI** — *可与步骤 10 并行*：
+11. **实现前端 UI** — 包含生成表单和主题切换：
     - 组件：`SnapshotForm.vue`
       - 输入框：公司名称/股票代码
       - 下拉框：输出格式（PDF/DOCX/PPTX）
@@ -110,18 +167,40 @@
       - 用户选择持久化到 localStorage
       - 在 `<html>` 标签上设置 `data-theme` 属性控制主题
     - 样式：简洁现代，居中布局
+    - 依赖：步骤 2
     - 文件: `frontend/src/App.vue`, `frontend/src/components/SnapshotForm.vue`, `frontend/src/components/ThemeToggle.vue`, `frontend/src/styles/theme.css`
+    - 验收标准：
+      - [ ] 页面包含输入框、格式选择、语言选择、生成按钮
+      - [ ] 点击生成后显示加载动画，完成后自动下载文件
+      - [ ] 输入为空时生成按钮禁用或提示错误
+      - [ ] 后端报错时显示友好错误提示
+      - [ ] 主题切换在跟随系统/浅色/深色之间切换正常
+      - [ ] 主题选择刷新后保持
 
 ### Phase 5: 联调与优化
 
 12. **跨域配置** — Spring Boot 添加 CORS 配置，允许 Vite dev server 访问。生产环境可由 Vite build 后的静态文件由 Spring Boot 托管。
+    - 依赖：步骤 1
     - 文件: `backend/src/main/java/com/corpinsight/config/WebConfig.java`
+    - 验收标准：
+      - [ ] 前端 dev server 请求后端 API 无跨域错误
+      - [ ] 仅允许必要的源和方法
 
-13. **生成 3 家示例公司输出** — NVDA、腾讯(0700.HK)、Samsung
+13. **生成 3 家示例公司输出** — NVDA、腾讯(0700.HK)、Samsung：
     - 分别生成 PDF/DOCX/PPTX 各一份放入 `samples/` 目录
+    - 依赖：步骤 10、11、12
+    - 验收标准：
+      - [ ] 3 家公司 × 3 种格式 = 9 个文件全部生成成功
+      - [ ] 每个文件可正常打开，内容完整
+      - [ ] 布局符合参考文件规范
 
-14. **编写 README** — 本地运行说明：依赖项、环境变量（DEEPSEEK_API_KEY）、启动命令
+14. **编写 README** — 本地运行说明：依赖项、环境变量（DEEPSEEK_API_KEY）、启动命令。
+    - 依赖：步骤 13
     - 文件: `README.md`
+    - 验收标准：
+      - [ ] 按照 README 步骤可从零启动项目
+      - [ ] 包含环境变量说明、前后端启动命令
+      - [ ] 包含示例输出说明
 
 ---
 
@@ -187,17 +266,13 @@ CorpInsight AI/
 
 ## 验证清单
 
-1. **单元测试**：AI 响应 JSON 解析测试 — 构造 mock DeepSeek 响应，验证解析到 `CompanySnapshot` 正确
-2. **集成测试**：调用 `/api/generate` 生成 Intel PDF，人工检查布局是否匹配参考文件
-3. **布局验证**：打开生成的 PDF/DOCX/PPTX，检查：
-   - 员工信息在左上方
-   - 客户 Logo 在左侧中下方（3×2 网格，图片非文字）
-   - 营收饼图在右下方（含百分比标签 + 图例）
-   - 右上方和左下方留白
-4. **Logo 回退测试**：输入一个不常见的公司，验证 Logo 获取失败时能正确显示文字回退
-5. **多格式测试**：同一公司分别生成 PDF/DOCX/PPTX，验证三种格式全部可下载可打开
-6. **多语言测试**：选择中文生成腾讯概况，选择英文生成 NVDA 概况，验证输出语言正确
-7. **错误处理测试**：输入无效公司名，验证前端显示错误提示而非崩溃
+> 详细的验收标准已内嵌到每个步骤中，以下为端到端验证概要：
+
+- [ ] 调用 `/api/generate` 生成 Intel PDF，布局与参考文件一致
+- [ ] 同一公司分别生成 PDF/DOCX/PPTX，三种格式均可下载打开
+- [ ] 中文生成腾讯概况、英文生成 NVDA 概况，输出语言正确
+- [ ] 输入不常见公司，Logo 获取失败时显示文字回退
+- [ ] 输入无效公司名，前端显示友好错误提示而非崩溃
 
 ---
 
