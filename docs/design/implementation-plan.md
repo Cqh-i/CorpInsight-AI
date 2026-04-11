@@ -91,10 +91,10 @@
    - 依赖：步骤 1
    - 文件: `backend/src/main/java/com/corpinsight/service/ChartService.java`
    - 验收标准：
-     - [ ] 输入多个板块名称和百分比，返回非空的 PNG byte[]
-     - [ ] 生成的 PNG 可正常显示为饼图图片
-     - [ ] 饼图包含百分比标签和图例
-     - [ ] 颜色方案清晰可辨，各板块颜色不混淆
+     - [x] 输入多个板块名称和百分比，返回非空的 PNG byte[]
+     - [x] 生成的 PNG 可正常显示为饼图图片
+     - [x] 饼图包含百分比标签和图例
+     - [x] 颜色方案清晰可辨，各板块颜色不混淆
 
 7. **实现 `DocumentService` — PDF 生成** — 使用 iText 7 生成 PDF：
    - 布局：页面分为左右两列
