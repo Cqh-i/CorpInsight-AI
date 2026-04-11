@@ -504,6 +504,14 @@ public class DocumentService {
             removeDocxTableBorders(table);
             setDocxColumnWidths(table, 7339);
 
+            // Fix row heights to split page evenly — prevent content overflow to 2nd page
+            // Available height = (11906 - 720*2) twips = 10466; each row = 5233 twips
+            for (XWPFTableRow row : table.getRows()) {
+                row.setHeight(5233);
+                row.getCtRow().getTrPr().getTrHeightArray(0).setHRule(
+                        org.openxmlformats.schemas.wordprocessingml.x2006.main.STHeightRule.EXACT);
+            }
+
             // Top-left: Employees & Location + Select Customers
             XWPFTableCell topLeft = table.getRow(0).getCell(0);
             addDocxEmployeesSection(topLeft, snapshot);
@@ -625,9 +633,9 @@ public class DocumentService {
         if (chartPng != null && chartPng.length > 0) {
             XWPFParagraph chartPara = cell.addParagraph();
             chartPara.setAlignment(ParagraphAlignment.CENTER);
-            chartPara.setSpacingAfter(120);
+            chartPara.setSpacingAfter(40);
             XWPFRun chartRun = chartPara.createRun();
-            int chartEmu = Units.toEMU(180);
+            int chartEmu = Units.toEMU(140);
             try (ByteArrayInputStream bis = new ByteArrayInputStream(chartPng)) {
                 chartRun.addPicture(bis, POI_PICTURE_TYPE_PNG, "chart.png", chartEmu, chartEmu);
             }
@@ -637,7 +645,7 @@ public class DocumentService {
             RevenueSegment seg = segments.get(i);
             XWPFParagraph legendPara = cell.addParagraph();
             legendPara.setAlignment(ParagraphAlignment.CENTER);
-            legendPara.setSpacingAfter(20);
+            legendPara.setSpacingAfter(0);
 
             XWPFRun square = legendPara.createRun();
             square.setText("\u25A0 ");
