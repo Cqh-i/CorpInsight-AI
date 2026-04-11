@@ -29,9 +29,9 @@
    - 依赖：无
    - 文件: `backend/pom.xml`, `backend/src/main/resources/application.properties`
    - 验收标准：
-     - [ ] `mvn clean compile` 编译成功，无报错
-     - [ ] `mvn spring-boot:run` 启动后控制台输出 Spring Boot banner，监听配置端口
-     - [ ] 访问 `http://localhost:{port}` 返回 404（无 Controller 但服务正常运行）
+     - [x] `mvn clean compile` 编译成功，无报错
+     - [x] `mvn spring-boot:run` 启动后控制台输出 Spring Boot banner，监听配置端口
+     - [x] 访问 `http://localhost:{port}` 返回 404（无 Controller 但服务正常运行）
 
 2. **初始化 Vue 3 + Vite 前端** — 创建 Vue 项目，安装 axios，配置 vite 代理到后端。
    - 依赖：无
