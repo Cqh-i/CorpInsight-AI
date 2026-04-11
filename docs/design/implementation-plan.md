@@ -1,0 +1,218 @@
+# CorpInsight AI — 实施计划
+
+## 概述
+
+构建一个 Web 应用，用户输入公司名称/股票代码，后端调用 DeepSeek API 获取结构化数据，生成包含员工信息、客户 Logo、营收饼图的公司概况文档（支持 PDF/DOCX/PPTX 三种格式下载）。前端 Vue 3 + Vite，后端 Java Spring Boot。
+
+## 技术决策汇总
+
+| 决策项 | 选择 |
+|--------|------|
+| 前端 | Vue 3 + Vite |
+| 后端 | Java Spring Boot |
+| AI 模型 | DeepSeek |
+| 输出格式 | PDF + DOCX + PPTX（三选一，用户选择）|
+| 公司范围 | 全球上市公司 |
+| 语言策略 | 用户手动选择语言（中/英）|
+| 主题 | 跟随系统 / 浅色 / 深色模式，用户可手动切换 |
+| 饼图 | ECharts Java（后端生成）|
+| 文档库 | Apache POI (DOCX/PPTX) + iText (PDF) |
+| Logo 获取 | AI 生成公司域名 → Logo.dev API → Google Favicon → 文字回退 |
+
+---
+
+## 实施步骤
+
+### Phase 1: 项目脚手架搭建
+
+1. **初始化 Spring Boot 项目** — 使用 Maven，添加依赖：Spring Web、Apache POI、iText、OkHttp/RestTemplate（调用 DeepSeek）、Jackson。配置 `application.yml`（DeepSeek API Key、端口等）。
+   - 文件: `backend/pom.xml`, `backend/src/main/resources/application.yml`
+
+2. **初始化 Vue 3 + Vite 前端** — *可与步骤 1 并行*。创建 Vue 项目，安装 axios，配置 vite 代理到后端。
+   - 文件: `frontend/package.json`, `frontend/vite.config.js`
+
+### Phase 2: 数据层 — AI 集成与 Logo 获取
+
+3. **定义数据模型 `CompanySnapshot`** — 包含字段：companyName, ticker, employeeCount, foundedYear, headquarters, customers (List of Customer with name/logoUrl/logoBytes), revenueSegments (List of Segment with name/percentage)。
+   - 文件: `backend/src/main/java/com/corpinsight/model/CompanySnapshot.java`
+
+4. **实现 `AIService`** — *依赖步骤 3*。调用 DeepSeek API，设计 prompt 要求返回 JSON 格式的结构化数据。要点：
+   - Prompt 需明确要求返回：员工数、成立年份、总部、主要客户（含公司官网域名用于获取 Logo）、营收板块及百分比
+   - 使用 DeepSeek 的 JSON mode（`response_format: {"type": "json_object"}`）确保结构化输出
+   - 解析响应并映射到 `CompanySnapshot`
+   - 多语言：根据用户选择的语言（中/英）调整 prompt 和输出语言
+   - 错误处理：API 超时重试、JSON 解析失败回退
+   - 文件: `backend/src/main/java/com/corpinsight/service/AIService.java`
+
+5. **实现 `LogoService`** — *可与步骤 4 并行*。获取客户公司 Logo 图片：
+   - 策略一：使用 AI 返回的公司域名，通过 Logo.dev API (`https://img.logo.dev/{domain}?token={key}`) 获取（Clearbit Logo API 已于 2025 年停服，Logo.dev 是其官方继任者）
+   - 策略二：使用 Google Favicon API (`https://www.google.com/s2/favicons?domain={domain}&sz=128`) 回退
+   - 策略三：Brandfetch 或其他免费 API 回退
+   - 最终回退：若所有图片源失败，生成带公司名称的文字占位图
+   - 下载图片为 byte[] 存入 CompanySnapshot
+   - 文件: `backend/src/main/java/com/corpinsight/service/LogoService.java`
+
+### Phase 3: 文档生成
+
+6. **实现 `ChartService`** — 使用 ECharts Java 生成饼图 PNG：
+   - 使用 `org.icepear.echarts` 库构建饼图 Option（颜色方案、百分比标签、图例）
+   - 服务端渲染为 PNG 图片（可能需要 Playwright/Headless Chrome 来渲染 ECharts，或使用 ECharts Java 的 `ImageRender`）
+   - **备选方案**：如果 ECharts Java 服务端渲染过于复杂，回退到 JFreeChart 纯 Java 渲染（无需浏览器依赖）
+   - 返回 byte[] PNG 图片
+   - 文件: `backend/src/main/java/com/corpinsight/service/ChartService.java`
+
+7. **实现 `DocumentService` — PDF 生成** — *依赖步骤 5、6*：
+   - 使用 iText 7 生成 PDF
+   - 布局：页面分为左右两列
+     - 左上：标题 "Employees & Location"，居中显示员工数、成立年份、总部
+     - 左中下：标题 "Select Customers"，Logo 网格（3×2，最多 6 个）
+     - 右下：标题 "Revenue Composition"，嵌入饼图 PNG + 图例文字
+     - 右上和左下留白，形成对角线布局
+   - 使用绝对定位 (`canvas` / `Table`) 精确控制各区域位置
+   - 文件: `backend/src/main/java/com/corpinsight/service/DocumentService.java`
+
+8. **实现 `DocumentService` — PPTX 生成** — *可与步骤 7 并行*：
+   - 使用 Apache POI XSLF 生成 PPTX
+   - 一张幻灯片，使用绝对坐标定位文本框和图片
+   - 左上区域放置员工信息文本框 + Logo 图片
+   - 右下区域放置饼图 PNG + 图例文本框
+   - 文件: 同 `DocumentService.java`，新增方法
+
+9. **实现 `DocumentService` — DOCX 生成** — *可与步骤 7 并行*：
+   - 使用 Apache POI XWPF 生成 DOCX
+   - 使用 Table 布局控制左右区域（隐藏边框的 2 列表格）
+   - 左列：员工信息段落 + Logo 图片表格（3×2）
+   - 右列：空白 + 营收构成标题 + 饼图图片 + 图例段落
+   - 文件: 同 `DocumentService.java`，新增方法
+
+### Phase 4: API 与前端集成
+
+10. **实现 `CompanyController`** — *依赖步骤 4、7/8/9*：
+    - `POST /api/generate` — 接收 `{ company: string, format: "pdf"|"docx"|"pptx", language: "en"|"zh" }`
+    - 调用 AIService → LogoService → ChartService → DocumentService
+    - 返回生成的文件（`Content-Disposition: attachment; filename="NVDA_CompanySnapshot.pdf"`）
+    - 错误处理：统一异常处理，返回 4xx/5xx JSON 错误信息
+    - 文件: `backend/src/main/java/com/corpinsight/controller/CompanyController.java`
+
+11. **实现前端 UI** — *可与步骤 10 并行*：
+    - 组件：`SnapshotForm.vue`
+      - 输入框：公司名称/股票代码
+      - 下拉框：输出格式（PDF/DOCX/PPTX）
+      - 下拉框：语言（中文/English）
+      - 生成按钮
+      - 加载动画（Spinner + 文字提示 "正在生成..."）
+      - 成功后触发文件下载（创建 Blob URL 并模拟点击下载）
+      - 错误提示
+    - 主题切换：`ThemeToggle.vue`
+      - 三态切换：跟随系统 / 浅色 / 深色
+      - 使用 CSS 变量定义主题颜色（背景、文字、卡片、边框等）
+      - 通过 `prefers-color-scheme` 媒体查询实现跟随系统
+      - 用户选择持久化到 localStorage
+      - 在 `<html>` 标签上设置 `data-theme` 属性控制主题
+    - 样式：简洁现代，居中布局
+    - 文件: `frontend/src/App.vue`, `frontend/src/components/SnapshotForm.vue`, `frontend/src/components/ThemeToggle.vue`, `frontend/src/styles/theme.css`
+
+### Phase 5: 联调与优化
+
+12. **跨域配置** — Spring Boot 添加 CORS 配置，允许 Vite dev server 访问。生产环境可由 Vite build 后的静态文件由 Spring Boot 托管。
+    - 文件: `backend/src/main/java/com/corpinsight/config/WebConfig.java`
+
+13. **生成 3 家示例公司输出** — NVDA、腾讯(0700.HK)、Samsung
+    - 分别生成 PDF/DOCX/PPTX 各一份放入 `samples/` 目录
+
+14. **编写 README** — 本地运行说明：依赖项、环境变量（DEEPSEEK_API_KEY）、启动命令
+    - 文件: `README.md`
+
+---
+
+## 项目结构
+
+```
+CorpInsight AI/
+├── backend/
+│   ├── pom.xml
+│   ├── src/main/java/com/corpinsight/
+│   │   ├── CorpInsightApplication.java
+│   │   ├── config/
+│   │   │   └── WebConfig.java              # CORS
+│   │   ├── controller/
+│   │   │   └── CompanyController.java       # REST API
+│   │   ├── model/
+│   │   │   └── CompanySnapshot.java         # 数据模型
+│   │   └── service/
+│   │       ├── AIService.java               # DeepSeek API
+│   │       ├── LogoService.java             # Logo 获取
+│   │       ├── ChartService.java            # 饼图生成
+│   │       └── DocumentService.java         # 三种格式文档生成
+│   └── src/main/resources/
+│       └── application.yml
+├── frontend/
+│   ├── index.html
+│   ├── package.json
+│   ├── vite.config.js
+│   └── src/
+│       ├── main.js
+│       ├── App.vue
+│       ├── components/
+│       │   ├── SnapshotForm.vue
+│       │   └── ThemeToggle.vue
+│       └── styles/
+│           └── theme.css
+├── docs/
+│   ├── requirements/                         # 需求文档
+│   ├── design/                               # 设计文档
+│   └── conventions/                          # 开发规范
+├── samples/                                  # 示例输出
+└── README.md
+```
+
+## 关键依赖
+
+### Backend (Maven)
+
+- `spring-boot-starter-web`
+- `org.apache.poi:poi-ooxml` (5.2+) — DOCX/PPTX
+- `com.itextpdf:itext7-core` (7.2+) — PDF
+- `org.icepear.echarts:echarts-java` — 饼图（若不可行则回退 `org.jfree:jfreechart`）
+- `com.squareup.okhttp3:okhttp` — HTTP 客户端
+- `com.fasterxml.jackson.core:jackson-databind` — JSON 解析
+
+### Frontend (npm)
+
+- `vue` 3.x
+- `axios`
+- `vite`
+
+---
+
+## 验证清单
+
+1. **单元测试**：AI 响应 JSON 解析测试 — 构造 mock DeepSeek 响应，验证解析到 `CompanySnapshot` 正确
+2. **集成测试**：调用 `/api/generate` 生成 Intel PDF，人工检查布局是否匹配参考文件
+3. **布局验证**：打开生成的 PDF/DOCX/PPTX，检查：
+   - 员工信息在左上方
+   - 客户 Logo 在左侧中下方（3×2 网格，图片非文字）
+   - 营收饼图在右下方（含百分比标签 + 图例）
+   - 右上方和左下方留白
+4. **Logo 回退测试**：输入一个不常见的公司，验证 Logo 获取失败时能正确显示文字回退
+5. **多格式测试**：同一公司分别生成 PDF/DOCX/PPTX，验证三种格式全部可下载可打开
+6. **多语言测试**：选择中文生成腾讯概况，选择英文生成 NVDA 概况，验证输出语言正确
+7. **错误处理测试**：输入无效公司名，验证前端显示错误提示而非崩溃
+
+---
+
+## 关键决策说明
+
+- 输出三种格式全部支持，用户在 UI 上选择
+- DeepSeek 作为唯一 AI 数据源，不混用其他 API
+- Logo 获取优先用 Logo.dev → Google Favicon → 文字回退（Clearbit 已于 2025 年停服）
+- ECharts Java 若服务端渲染困难，回退 JFreeChart（纯 Java，无外部依赖）
+- 文件名格式：`{ticker或公司名}_CompanySnapshot.{ext}`
+
+---
+
+## 风险与应对
+
+1. **ECharts Java 服务端渲染可行性风险**：ECharts Java 库需要 JavaScript 运行时来渲染图表为图片（通常依赖 PhantomJS 或 Playwright）。如果部署环境不方便安装 Headless Chrome，建议直接使用 JFreeChart 纯 Java 方案。推荐：先尝试 ECharts Java，如遇阻则快速切换到 JFreeChart。
+2. **DeepSeek API 数据准确性**：AI 模型返回的公司数据（员工数、营收构成）可能不够准确或过时。可以在文档底部加 disclaimer "Data sourced from AI model, may not reflect latest figures"。推荐：加上 disclaimer。
+3. **iText 7 许可证**：iText 7 使用 AGPL 许可，商用需付费。如果有许可证顾虑，可替换为 OpenPDF（LGPL/MPL）。对于编程挑战无影响。
