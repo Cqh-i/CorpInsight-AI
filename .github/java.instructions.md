@@ -32,8 +32,8 @@ src/main/java/com/corpinsight
 | Controller    | `*Controller`     | `CompanyController`        |
 | Service       | `*Service`        | `AIService`                |
 | Domain Model  | Noun, no suffix   | `CompanySnapshot`          |
-| Request DTO   | `*Request`        | `GenerateRequest`          |
-| Response DTO  | `*Response`       | `ErrorResponse`            |
+| Input DTO     | `*Input`          | `GenerateInput`            |
+| Output DTO    | `*Output`         | `ErrorOutput`              |
 | Transfer DTO  | `*DTO`            | `CustomerDTO`              |
 | Exception     | `*Exception`      | `AIServiceException`       |
 

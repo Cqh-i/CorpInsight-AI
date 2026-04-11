@@ -72,8 +72,8 @@ src/main/java/com/corpinsight
 | Controller | `*Controller` 结尾 | `CompanyController` |
 | Service | `*Service` 结尾 | `AIService` |
 | 领域模型 | 名词，无后缀 | `CompanySnapshot` |
-| 请求 DTO | `*Request` 结尾 | `GenerateRequest` |
-| 响应 DTO | `*Response` 结尾 | `ErrorResponse` |
+| 请求 DTO | `*Input` 结尾 | `GenerateInput` |
+| 响应 DTO | `*Output` 结尾 | `ErrorOutput` |
 | 传输 DTO | `*DTO` 结尾 | `CustomerDTO` |
 | 异常类 | `*Exception` 结尾 | `AIServiceException` |
 
