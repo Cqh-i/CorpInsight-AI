@@ -47,10 +47,10 @@
    - 依赖：步骤 1
    - 文件: `backend/src/main/java/com/corpinsight/model/CompanySnapshot.java`
    - 验收标准：
-     - [ ] 模型类编译通过
-     - [ ] 包含所有必要字段：companyName, ticker, employeeCount, foundedYear, headquarters, customers, revenueSegments
-     - [ ] Customer 包含 name, domain, logoUrl, logoBytes 四个字段
-     - [ ] RevenueSegment 内部类/实体定义完整
+     - [x] 模型类编译通过
+     - [x] 包含所有必要字段：companyName, ticker, employeeCount, foundedYear, headquarters, customers, revenueSegments
+     - [x] Customer 包含 name, domain, logoUrl, logoBytes 四个字段
+     - [x] RevenueSegment 内部类/实体定义完整
 
 4. **实现 `AIService`** — 调用 DeepSeek API，设计 prompt 要求返回 JSON 格式的结构化数据。要点：
    - Prompt 需明确要求返回：员工数、成立年份、总部、主要客户（含公司官网域名用于获取 Logo）、营收板块及百分比
