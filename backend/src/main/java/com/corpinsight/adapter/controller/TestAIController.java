@@ -1,11 +1,10 @@
 package com.corpinsight.adapter.controller;
 
+import com.corpinsight.common.utils.GsonUtils;
 import com.corpinsight.model.CompanySnapshot;
 import com.corpinsight.model.CompanySnapshot.Customer;
 import com.corpinsight.service.AIService;
 import com.corpinsight.service.LogoService;
-import com.google.gson.Gson;
-import com.google.gson.GsonBuilder;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -24,7 +23,6 @@ public class TestAIController {
 
     private final AIService aiService;
     private final LogoService logoService;
-    private final Gson gson = new GsonBuilder().setPrettyPrinting().create();
 
     public TestAIController(AIService aiService, LogoService logoService) {
         this.aiService = aiService;
@@ -36,7 +34,7 @@ public class TestAIController {
             @RequestParam(defaultValue = "Intel") String company,
             @RequestParam(defaultValue = "en") String language) {
         CompanySnapshot snapshot = aiService.fetchCompanyData(company, language);
-        return gson.toJson(snapshot);
+        return GsonUtils.toPrettyJson(snapshot);
     }
 
     @GetMapping("/test/logo")

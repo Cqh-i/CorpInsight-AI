@@ -1,10 +1,9 @@
 package com.corpinsight.service;
 
+import com.corpinsight.common.utils.GsonUtils;
 import com.corpinsight.model.CompanySnapshot;
-import com.google.gson.Gson;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
 import okhttp3.MediaType;
 import okhttp3.OkHttpClient;
 import okhttp3.Request;
@@ -28,7 +27,6 @@ public class AIService {
     private static final int MAX_RETRIES = 2;
 
     private final OkHttpClient httpClient;
-    private final Gson gson;
 
     @Value("${deepseek.api-key}")
     private String apiKey;
@@ -45,7 +43,6 @@ public class AIService {
                 .readTimeout(timeoutMs, TimeUnit.MILLISECONDS)
                 .writeTimeout(timeoutMs, TimeUnit.MILLISECONDS)
                 .build();
-        this.gson = new Gson();
     }
 
     public CompanySnapshot fetchCompanyData(String companyInput, String language) {
@@ -105,7 +102,7 @@ public class AIService {
         responseFormat.addProperty("type", "json_object");
         requestBody.add("response_format", responseFormat);
 
-        String body = gson.toJson(requestBody);
+        String body = GsonUtils.toJson(requestBody);
         String url = baseUrl + "/v1/chat/completions";
 
         for (int attempt = 0; attempt <= MAX_RETRIES; attempt++) {
@@ -130,7 +127,7 @@ public class AIService {
                     }
 
                     String responseBody = response.body().string();
-                    JsonObject json = JsonParser.parseString(responseBody).getAsJsonObject();
+                    JsonObject json = GsonUtils.parseObject(responseBody);
                     JsonArray choices = json.getAsJsonArray("choices");
                     if (choices == null || choices.isEmpty()) {
                         throw new AIServiceException("DeepSeek API returned no choices");
@@ -155,7 +152,7 @@ public class AIService {
 
     private CompanySnapshot parseResponse(String jsonContent) {
         try {
-            JsonObject root = JsonParser.parseString(jsonContent).getAsJsonObject();
+            JsonObject root = GsonUtils.parseObject(jsonContent);
 
             CompanySnapshot snapshot = new CompanySnapshot();
             snapshot.setCompanyName(root.get("companyName").getAsString());
