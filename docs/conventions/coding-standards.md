@@ -71,7 +71,10 @@ src/main/java/com/corpinsight
 | 包名 | 全小写，无下划线 | `com.corpinsight.service` |
 | Controller | `*Controller` 结尾 | `CompanyController` |
 | Service | `*Service` 结尾 | `AIService` |
-| 数据模型 | 名词，无后缀 | `CompanySnapshot` |
+| 领域模型 | 名词，无后缀 | `CompanySnapshot` |
+| 请求 DTO | `*Request` 结尾 | `GenerateRequest` |
+| 响应 DTO | `*Response` 结尾 | `ErrorResponse` |
+| 传输 DTO | `*DTO` 结尾 | `CustomerDTO` |
 | 异常类 | `*Exception` 结尾 | `AIServiceException` |
 
 ### 2.3 API 响应格式

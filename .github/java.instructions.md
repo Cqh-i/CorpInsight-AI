@@ -31,7 +31,10 @@ src/main/java/com/corpinsight
 | Package       | all lowercase     | `com.corpinsight.service`  |
 | Controller    | `*Controller`     | `CompanyController`        |
 | Service       | `*Service`        | `AIService`                |
-| Model / DTO   | Noun, no suffix   | `CompanySnapshot`          |
+| Domain Model  | Noun, no suffix   | `CompanySnapshot`          |
+| Request DTO   | `*Request`        | `GenerateRequest`          |
+| Response DTO  | `*Response`       | `ErrorResponse`            |
+| Transfer DTO  | `*DTO`            | `CustomerDTO`              |
 | Exception     | `*Exception`      | `AIServiceException`       |
 
 ## API Response Format
