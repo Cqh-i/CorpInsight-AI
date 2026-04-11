@@ -37,9 +37,9 @@
    - 依赖：无
    - 文件: `frontend/package.json`, `frontend/vite.config.js`
    - 验收标准：
-     - [ ] `npm install` 安装成功，无报错
-     - [ ] `npm run dev` 启动后浏览器访问显示 Vue 默认页面
-     - [ ] `vite.config.js` 中配置了后端 API 代理规则
+     - [x] `npm install` 安装成功，无报错
+     - [x] `npm run dev` 启动后浏览器访问显示 Vue 默认页面
+     - [x] `vite.config.js` 中配置了后端 API 代理规则
 
 ### Phase 2: 数据层 — AI 集成与 Logo 获取
 
