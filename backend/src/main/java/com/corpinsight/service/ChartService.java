@@ -41,6 +41,19 @@ public class ChartService {
     }
 
     public byte[] generatePieChart(List<RevenueSegment> segments, int width, int height) {
+        return doGeneratePieChart(segments, width, height, true);
+    }
+
+    public byte[] generatePieChartNoLegend(List<RevenueSegment> segments) {
+        return generatePieChartNoLegend(segments, 360, 360);
+    }
+
+    public byte[] generatePieChartNoLegend(List<RevenueSegment> segments, int width, int height) {
+        return doGeneratePieChart(segments, width, height, false);
+    }
+
+    private byte[] doGeneratePieChart(List<RevenueSegment> segments, int width,
+                                      int height, boolean showLegend) {
         DefaultPieDataset<String> dataset = new DefaultPieDataset<>();
         for (RevenueSegment seg : segments) {
             dataset.setValue(seg.getName(), seg.getPercentage());
@@ -49,7 +62,7 @@ public class ChartService {
         JFreeChart chart = ChartFactory.createPieChart(
                 null,    // no title (will be added in document layout)
                 dataset,
-                true,    // legend
+                showLegend,
                 true,    // tooltips
                 false    // urls
         );
@@ -67,14 +80,16 @@ public class ChartService {
             plot.setSectionPaint(segments.get(i).getName(), PALETTE[i % PALETTE.length]);
         }
 
-        // Label format: "Name (45.7%)"
+        // Label format: percentage only for no-legend, full for with-legend
         plot.setLabelGenerator(new StandardPieSectionLabelGenerator(
-                "{0} ({2})", new DecimalFormat("0"), new DecimalFormat("0.0%")));
+                showLegend ? "{0} ({2})" : "{2}",
+                new DecimalFormat("0"), new DecimalFormat("0.0%")));
         plot.setLabelFont(new Font(Font.SANS_SERIF, Font.PLAIN, 12));
         plot.setLabelBackgroundPaint(new Color(255, 255, 255, 200));
 
-        // Legend font
-        chart.getLegend().setItemFont(new Font(Font.SANS_SERIF, Font.PLAIN, 12));
+        if (showLegend && chart.getLegend() != null) {
+            chart.getLegend().setItemFont(new Font(Font.SANS_SERIF, Font.PLAIN, 12));
+        }
 
         try (ByteArrayOutputStream baos = new ByteArrayOutputStream()) {
             ChartUtils.writeChartAsPNG(baos, chart, width, height);
@@ -84,5 +99,9 @@ public class ChartService {
         } catch (IOException e) {
             throw new RuntimeException("Failed to generate pie chart PNG", e);
         }
+    }
+
+    public Color[] getPalette() {
+        return PALETTE.clone();
     }
 }

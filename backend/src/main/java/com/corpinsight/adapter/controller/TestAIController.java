@@ -96,7 +96,7 @@ public class TestAIController {
             @RequestParam(defaultValue = "en") String language) {
         CompanySnapshot snapshot = aiService.fetchCompanyData(company, language);
         logoService.fetchLogos(snapshot.getCustomers());
-        byte[] chartPng = chartService.generatePieChart(snapshot.getRevenueSegments());
+        byte[] chartPng = chartService.generatePieChartNoLegend(snapshot.getRevenueSegments());
         byte[] pdf = documentService.generatePdf(snapshot, chartPng);
 
         String filename = snapshot.getTicker() + "_CompanySnapshot.pdf";
