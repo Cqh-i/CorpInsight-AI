@@ -6,7 +6,9 @@ import com.corpinsight.model.CompanySnapshot.Customer;
 import com.corpinsight.model.CompanySnapshot.RevenueSegment;
 import com.corpinsight.service.AIService;
 import com.corpinsight.service.ChartService;
+import com.corpinsight.service.DocumentService;
 import com.corpinsight.service.LogoService;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -28,11 +30,14 @@ public class TestAIController {
     private final AIService aiService;
     private final LogoService logoService;
     private final ChartService chartService;
+    private final DocumentService documentService;
 
-    public TestAIController(AIService aiService, LogoService logoService, ChartService chartService) {
+    public TestAIController(AIService aiService, LogoService logoService,
+                            ChartService chartService, DocumentService documentService) {
         this.aiService = aiService;
         this.logoService = logoService;
         this.chartService = chartService;
+        this.documentService = documentService;
     }
 
     @GetMapping("/test/ai")
@@ -83,5 +88,21 @@ public class TestAIController {
         seg.setName(name);
         seg.setPercentage(percentage);
         return seg;
+    }
+
+    @GetMapping("/test/pdf")
+    public ResponseEntity<byte[]> testPdf(
+            @RequestParam(defaultValue = "Intel") String company,
+            @RequestParam(defaultValue = "en") String language) {
+        CompanySnapshot snapshot = aiService.fetchCompanyData(company, language);
+        logoService.fetchLogos(snapshot.getCustomers());
+        byte[] chartPng = chartService.generatePieChart(snapshot.getRevenueSegments());
+        byte[] pdf = documentService.generatePdf(snapshot, chartPng);
+
+        String filename = snapshot.getTicker() + "_CompanySnapshot.pdf";
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + filename + "\"")
+                .contentType(MediaType.APPLICATION_PDF)
+                .body(pdf);
     }
 }

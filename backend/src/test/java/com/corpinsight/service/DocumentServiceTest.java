@@ -1,0 +1,100 @@
+package com.corpinsight.service;
+
+import com.corpinsight.model.CompanySnapshot;
+import com.corpinsight.model.CompanySnapshot.Customer;
+import com.corpinsight.model.CompanySnapshot.RevenueSegment;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class DocumentServiceTest {
+
+    private DocumentService documentService;
+    private ChartService chartService;
+
+    @BeforeEach
+    void setUp() {
+        documentService = new DocumentService();
+        chartService = new ChartService();
+    }
+
+    private CompanySnapshot buildSnapshot() {
+        CompanySnapshot s = new CompanySnapshot();
+        s.setCompanyName("Intel Corporation");
+        s.setTicker("INTC");
+        s.setEmployeeCount("131,900");
+        s.setFoundedYear(1968);
+        s.setHeadquarters("Santa Clara, California, United States");
+
+        List<Customer> customers = new ArrayList<>();
+        String[] names = {"Microsoft", "Dell", "HP", "Lenovo", "Apple", "AWS"};
+        for (String name : names) {
+            Customer c = new Customer();
+            c.setName(name);
+            c.setDomain(name.toLowerCase() + ".com");
+            // Use placeholder bytes via LogoService
+            LogoService logoService = new LogoService("", "", 0);
+            c.setLogoBytes(logoService.generatePlaceholder(name));
+            customers.add(c);
+        }
+        s.setCustomers(customers);
+
+        List<RevenueSegment> segs = new ArrayList<>();
+        segs.add(seg("Client Computing", 52.0));
+        segs.add(seg("Data Center & AI", 26.0));
+        segs.add(seg("Network & Edge", 12.0));
+        segs.add(seg("Mobileye", 4.0));
+        segs.add(seg("Foundry Services", 3.0));
+        segs.add(seg("Other", 3.0));
+        s.setRevenueSegments(segs);
+
+        return s;
+    }
+
+    private RevenueSegment seg(String name, double pct) {
+        RevenueSegment s = new RevenueSegment();
+        s.setName(name);
+        s.setPercentage(pct);
+        return s;
+    }
+
+    @Test
+    void generatePdf_returnsValidPdf() {
+        CompanySnapshot snapshot = buildSnapshot();
+        byte[] chartPng = chartService.generatePieChart(snapshot.getRevenueSegments());
+        byte[] pdf = documentService.generatePdf(snapshot, chartPng);
+
+        assertNotNull(pdf);
+        assertTrue(pdf.length > 1000, "PDF should have reasonable size, got " + pdf.length);
+        // PDF magic bytes: %PDF
+        String header = new String(pdf, 0, 5);
+        assertTrue(header.startsWith("%PDF"), "Should start with PDF header");
+    }
+
+    @Test
+    void generatePdf_withNoLogos_usesTextFallback() {
+        CompanySnapshot snapshot = buildSnapshot();
+        // Clear logo bytes to test text fallback
+        snapshot.getCustomers().forEach(c -> c.setLogoBytes(null));
+        byte[] chartPng = chartService.generatePieChart(snapshot.getRevenueSegments());
+
+        byte[] pdf = documentService.generatePdf(snapshot, chartPng);
+
+        assertNotNull(pdf);
+        assertTrue(pdf.length > 1000);
+    }
+
+    @Test
+    void generatePdf_withNullChart_stillGenerates() {
+        CompanySnapshot snapshot = buildSnapshot();
+        byte[] pdf = documentService.generatePdf(snapshot, null);
+
+        assertNotNull(pdf);
+        assertTrue(pdf.length > 500);
+    }
+}
