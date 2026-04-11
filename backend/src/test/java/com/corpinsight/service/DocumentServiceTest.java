@@ -4,6 +4,7 @@ import com.corpinsight.model.CompanySnapshot;
 import com.corpinsight.model.CompanySnapshot.Customer;
 import com.corpinsight.model.CompanySnapshot.RevenueSegment;
 import org.apache.poi.xslf.usermodel.XMLSlideShow;
+import org.apache.poi.xwpf.usermodel.XWPFDocument;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -141,6 +142,48 @@ class DocumentServiceTest {
         assertTrue(pptx.length > 500);
         try (XMLSlideShow show = new XMLSlideShow(new ByteArrayInputStream(pptx))) {
             assertEquals(1, show.getSlides().size());
+        }
+    }
+
+    // ============================= DOCX =============================
+
+    @Test
+    void generateDocx_returnsValidDocx() throws IOException {
+        CompanySnapshot snapshot = buildSnapshot();
+        byte[] chartPng = chartService.generatePieChartNoLegend(snapshot.getRevenueSegments());
+        byte[] docx = documentService.generateDocx(snapshot, chartPng);
+
+        assertNotNull(docx);
+        assertTrue(docx.length > 1000, "DOCX should have reasonable size, got " + docx.length);
+
+        // Verify it's a valid DOCX (ZIP-based OOXML)
+        try (XWPFDocument doc = new XWPFDocument(new ByteArrayInputStream(docx))) {
+            assertTrue(doc.getTables().size() >= 1, "Should have at least 1 table");
+        }
+    }
+
+    @Test
+    void generateDocx_withNoLogos_usesTextFallback() throws IOException {
+        CompanySnapshot snapshot = buildSnapshot();
+        snapshot.getCustomers().forEach(c -> c.setLogoBytes(null));
+        byte[] chartPng = chartService.generatePieChartNoLegend(snapshot.getRevenueSegments());
+        byte[] docx = documentService.generateDocx(snapshot, chartPng);
+
+        assertNotNull(docx);
+        try (XWPFDocument doc = new XWPFDocument(new ByteArrayInputStream(docx))) {
+            assertTrue(doc.getTables().size() >= 1);
+        }
+    }
+
+    @Test
+    void generateDocx_withNullChart_stillGenerates() throws IOException {
+        CompanySnapshot snapshot = buildSnapshot();
+        byte[] docx = documentService.generateDocx(snapshot, null);
+
+        assertNotNull(docx);
+        assertTrue(docx.length > 500);
+        try (XWPFDocument doc = new XWPFDocument(new ByteArrayInputStream(docx))) {
+            assertTrue(doc.getTables().size() >= 1);
         }
     }
 }

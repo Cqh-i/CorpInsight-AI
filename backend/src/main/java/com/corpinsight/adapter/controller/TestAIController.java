@@ -122,4 +122,21 @@ public class TestAIController {
                         "application/vnd.openxmlformats-officedocument.presentationml.presentation"))
                 .body(pptx);
     }
+
+    @GetMapping("/test/docx")
+    public ResponseEntity<byte[]> testDocx(
+            @RequestParam(defaultValue = "Intel") String company,
+            @RequestParam(defaultValue = "en") String language) {
+        CompanySnapshot snapshot = aiService.fetchCompanyData(company, language);
+        logoService.fetchLogos(snapshot.getCustomers());
+        byte[] chartPng = chartService.generatePieChartNoLegend(snapshot.getRevenueSegments());
+        byte[] docx = documentService.generateDocx(snapshot, chartPng);
+
+        String filename = snapshot.getTicker() + "_CompanySnapshot.docx";
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + filename + "\"")
+                .contentType(MediaType.parseMediaType(
+                        "application/vnd.openxmlformats-officedocument.wordprocessingml.document"))
+                .body(docx);
+    }
 }

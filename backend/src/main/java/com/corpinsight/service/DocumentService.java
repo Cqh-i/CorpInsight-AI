@@ -31,6 +31,28 @@ import org.apache.poi.xslf.usermodel.XSLFSlide;
 import org.apache.poi.xslf.usermodel.XSLFTextBox;
 import org.apache.poi.xslf.usermodel.XSLFTextParagraph;
 import org.apache.poi.xslf.usermodel.XSLFTextRun;
+import org.apache.poi.openxml4j.exceptions.InvalidFormatException;
+import org.apache.poi.util.Units;
+import org.apache.poi.xwpf.usermodel.ParagraphAlignment;
+import org.apache.poi.xwpf.usermodel.XWPFDocument;
+import org.apache.poi.xwpf.usermodel.XWPFParagraph;
+import org.apache.poi.xwpf.usermodel.XWPFRun;
+import org.apache.poi.xwpf.usermodel.XWPFTable;
+import org.apache.poi.xwpf.usermodel.XWPFTableCell;
+import org.apache.poi.xwpf.usermodel.XWPFTableRow;
+import org.openxmlformats.schemas.wordprocessingml.x2006.main.CTBorder;
+import org.openxmlformats.schemas.wordprocessingml.x2006.main.CTPageMar;
+import org.openxmlformats.schemas.wordprocessingml.x2006.main.CTPageSz;
+import org.openxmlformats.schemas.wordprocessingml.x2006.main.CTPBdr;
+import org.openxmlformats.schemas.wordprocessingml.x2006.main.CTPPr;
+import org.openxmlformats.schemas.wordprocessingml.x2006.main.CTSectPr;
+import org.openxmlformats.schemas.wordprocessingml.x2006.main.CTTblBorders;
+import org.openxmlformats.schemas.wordprocessingml.x2006.main.CTTblPr;
+import org.openxmlformats.schemas.wordprocessingml.x2006.main.CTTblWidth;
+import org.openxmlformats.schemas.wordprocessingml.x2006.main.CTTcPr;
+import org.openxmlformats.schemas.wordprocessingml.x2006.main.STBorder;
+import org.openxmlformats.schemas.wordprocessingml.x2006.main.STPageOrientation;
+import org.openxmlformats.schemas.wordprocessingml.x2006.main.STTblWidth;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -38,8 +60,10 @@ import org.springframework.stereotype.Service;
 import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.geom.Rectangle2D;
+import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.math.BigInteger;
 import java.util.List;
 
 @Service
@@ -447,6 +471,246 @@ public class DocumentService {
             pct.setBold(true);
             pct.setFontColor(AWT_TEXT);
         }
+    }
+
+    // ============================= DOCX =============================
+
+    private static final int POI_PICTURE_TYPE_PNG = 6;
+
+    public byte[] generateDocx(CompanySnapshot snapshot, byte[] chartPng) {
+        try (XWPFDocument doc = new XWPFDocument();
+             ByteArrayOutputStream baos = new ByteArrayOutputStream()) {
+
+            // Landscape A4 page setup
+            CTSectPr sectPr = doc.getDocument().getBody().addNewSectPr();
+            CTPageSz pgSz = sectPr.addNewPgSz();
+            pgSz.setW(BigInteger.valueOf(16838));
+            pgSz.setH(BigInteger.valueOf(11906));
+            pgSz.setOrient(STPageOrientation.LANDSCAPE);
+
+            CTPageMar pgMar = sectPr.addNewPgMar();
+            pgMar.setTop(BigInteger.valueOf(720));
+            pgMar.setBottom(BigInteger.valueOf(720));
+            pgMar.setLeft(BigInteger.valueOf(1080));
+            pgMar.setRight(BigInteger.valueOf(1080));
+
+            // Remove default empty paragraph before table
+            if (!doc.getParagraphs().isEmpty()) {
+                doc.removeBodyElement(0);
+            }
+
+            // 2×2 table for diagonal layout
+            XWPFTable table = doc.createTable(2, 2);
+            removeDocxTableBorders(table);
+            setDocxColumnWidths(table, 7339);
+
+            // Top-left: Employees & Location + Select Customers
+            XWPFTableCell topLeft = table.getRow(0).getCell(0);
+            addDocxEmployeesSection(topLeft, snapshot);
+            addDocxCustomersSection(topLeft, snapshot.getCustomers());
+
+            // Top-right and Bottom-left: empty (default paragraph)
+
+            // Bottom-right: Revenue Composition
+            XWPFTableCell bottomRight = table.getRow(1).getCell(1);
+            addDocxRevenueSection(bottomRight, snapshot.getRevenueSegments(), chartPng);
+
+            doc.write(baos);
+            byte[] result = baos.toByteArray();
+            log.info("Generated DOCX: {} bytes", result.length);
+            return result;
+        } catch (IOException | InvalidFormatException e) {
+            throw new RuntimeException("Failed to generate DOCX", e);
+        }
+    }
+
+    private void addDocxEmployeesSection(XWPFTableCell cell, CompanySnapshot snapshot) {
+        styleDocxSectionTitle(cell.getParagraphs().get(0), "Employees & Location");
+        addDocxDivider(cell);
+
+        XWPFParagraph empPara = cell.addParagraph();
+        empPara.setAlignment(ParagraphAlignment.CENTER);
+        empPara.setSpacingBefore(120);
+        empPara.setSpacingAfter(40);
+        XWPFRun empCount = empPara.createRun();
+        empCount.setText(snapshot.getEmployeeCount());
+        empCount.setBold(true);
+        empCount.setFontSize(18);
+        empCount.setColor("333333");
+        XWPFRun empLabel = empPara.createRun();
+        empLabel.setText("  total employees");
+        empLabel.setFontSize(10);
+        empLabel.setColor("333333");
+
+        XWPFParagraph foundedPara = cell.addParagraph();
+        foundedPara.setAlignment(ParagraphAlignment.CENTER);
+        foundedPara.setSpacingAfter(40);
+        XWPFRun foundedPre = foundedPara.createRun();
+        foundedPre.setText("Founded in year ");
+        foundedPre.setFontSize(11);
+        foundedPre.setColor("333333");
+        XWPFRun foundedVal = foundedPara.createRun();
+        foundedVal.setText(String.valueOf(snapshot.getFoundedYear()));
+        foundedVal.setFontSize(11);
+        foundedVal.setBold(true);
+        foundedVal.setColor("333333");
+
+        XWPFParagraph hqPara = cell.addParagraph();
+        hqPara.setAlignment(ParagraphAlignment.CENTER);
+        hqPara.setSpacingAfter(240);
+        XWPFRun hqPre = hqPara.createRun();
+        hqPre.setText("Headquartered in ");
+        hqPre.setFontSize(11);
+        hqPre.setColor("333333");
+        XWPFRun hqVal = hqPara.createRun();
+        hqVal.setText(snapshot.getHeadquarters());
+        hqVal.setFontSize(11);
+        hqVal.setBold(true);
+        hqVal.setColor("333333");
+    }
+
+    private void addDocxCustomersSection(XWPFTableCell cell, List<Customer> customers) {
+        XWPFParagraph title = cell.addParagraph();
+        styleDocxSectionTitle(title, "Select Customers");
+        addDocxDivider(cell);
+
+        int count = Math.min(customers.size(), 6);
+        int cols = 3;
+        int logoEmu = Units.toEMU(32);
+
+        for (int row = 0; row < (count + cols - 1) / cols; row++) {
+            XWPFParagraph logoPara = cell.addParagraph();
+            logoPara.setAlignment(ParagraphAlignment.CENTER);
+            logoPara.setSpacingAfter(40);
+
+            for (int col = 0; col < cols; col++) {
+                int idx = row * cols + col;
+                if (idx >= count) break;
+
+                Customer c = customers.get(idx);
+                if (c.getLogoBytes() != null && c.getLogoBytes().length > 0) {
+                    try {
+                        XWPFRun logoRun = logoPara.createRun();
+                        try (ByteArrayInputStream bis = new ByteArrayInputStream(c.getLogoBytes())) {
+                            logoRun.addPicture(bis, POI_PICTURE_TYPE_PNG,
+                                    c.getName() + ".png", logoEmu, logoEmu);
+                        }
+                        if (col < cols - 1) {
+                            XWPFRun spacer = logoPara.createRun();
+                            spacer.setText("      ");
+                        }
+                        continue;
+                    } catch (Exception e) {
+                        log.warn("Failed to embed DOCX logo for {}, using text", c.getName());
+                    }
+                }
+                XWPFRun textRun = logoPara.createRun();
+                textRun.setText(c.getName());
+                textRun.setFontSize(10);
+                textRun.setColor("333333");
+                if (col < cols - 1) {
+                    XWPFRun spacer = logoPara.createRun();
+                    spacer.setText("      ");
+                }
+            }
+        }
+    }
+
+    private void addDocxRevenueSection(XWPFTableCell cell, List<RevenueSegment> segments,
+                                        byte[] chartPng)
+            throws IOException, InvalidFormatException {
+        styleDocxSectionTitle(cell.getParagraphs().get(0), "Revenue Composition");
+        addDocxDivider(cell);
+
+        if (chartPng != null && chartPng.length > 0) {
+            XWPFParagraph chartPara = cell.addParagraph();
+            chartPara.setAlignment(ParagraphAlignment.CENTER);
+            chartPara.setSpacingAfter(120);
+            XWPFRun chartRun = chartPara.createRun();
+            int chartEmu = Units.toEMU(180);
+            try (ByteArrayInputStream bis = new ByteArrayInputStream(chartPng)) {
+                chartRun.addPicture(bis, POI_PICTURE_TYPE_PNG, "chart.png", chartEmu, chartEmu);
+            }
+        }
+
+        for (int i = 0; i < segments.size(); i++) {
+            RevenueSegment seg = segments.get(i);
+            XWPFParagraph legendPara = cell.addParagraph();
+            legendPara.setAlignment(ParagraphAlignment.CENTER);
+            legendPara.setSpacingAfter(20);
+
+            XWPFRun square = legendPara.createRun();
+            square.setText("\u25A0 ");
+            square.setFontSize(10);
+            square.setColor(awtColorToHex(AWT_PALETTE[i % AWT_PALETTE.length]));
+
+            XWPFRun name = legendPara.createRun();
+            name.setText(seg.getName() + ": ");
+            name.setFontSize(9);
+            name.setColor("333333");
+
+            XWPFRun pct = legendPara.createRun();
+            pct.setText(String.format("%.1f%%", seg.getPercentage()));
+            pct.setFontSize(9);
+            pct.setBold(true);
+            pct.setColor("333333");
+        }
+    }
+
+    private void styleDocxSectionTitle(XWPFParagraph para, String title) {
+        para.setAlignment(ParagraphAlignment.CENTER);
+        para.setSpacingAfter(40);
+        XWPFRun run = para.createRun();
+        run.setText(title);
+        run.setFontSize(14);
+        run.setBold(true);
+        run.setColor("1A56DB");
+    }
+
+    private void addDocxDivider(XWPFTableCell cell) {
+        XWPFParagraph p = cell.addParagraph();
+        p.setSpacingAfter(80);
+        CTPPr pPr = p.getCTP().addNewPPr();
+        CTPBdr bdr = pPr.addNewPBdr();
+        CTBorder bottom = bdr.addNewBottom();
+        bottom.setVal(STBorder.SINGLE);
+        bottom.setSz(BigInteger.valueOf(4));
+        bottom.setColor("CCCCCC");
+        bottom.setSpace(BigInteger.valueOf(1));
+    }
+
+    private void removeDocxTableBorders(XWPFTable table) {
+        CTTblPr tblPr = table.getCTTbl().getTblPr();
+        if (tblPr == null) tblPr = table.getCTTbl().addNewTblPr();
+        if (tblPr.isSetTblBorders()) tblPr.unsetTblBorders();
+        CTTblBorders borders = tblPr.addNewTblBorders();
+        borders.addNewTop().setVal(STBorder.NONE);
+        borders.addNewBottom().setVal(STBorder.NONE);
+        borders.addNewLeft().setVal(STBorder.NONE);
+        borders.addNewRight().setVal(STBorder.NONE);
+        borders.addNewInsideH().setVal(STBorder.NONE);
+        borders.addNewInsideV().setVal(STBorder.NONE);
+    }
+
+    private void setDocxColumnWidths(XWPFTable table, int colWidth) {
+        CTTblPr tblPr = table.getCTTbl().getTblPr();
+        CTTblWidth tblW = tblPr.isSetTblW() ? tblPr.getTblW() : tblPr.addNewTblW();
+        tblW.setW(BigInteger.valueOf((long) colWidth * 2));
+        tblW.setType(STTblWidth.DXA);
+
+        for (XWPFTableRow row : table.getRows()) {
+            for (XWPFTableCell cell : row.getTableCells()) {
+                CTTcPr tcPr = cell.getCTTc().isSetTcPr()
+                        ? cell.getCTTc().getTcPr() : cell.getCTTc().addNewTcPr();
+                CTTblWidth w = tcPr.isSetTcW() ? tcPr.getTcW() : tcPr.addNewTcW();
+                w.setW(BigInteger.valueOf(colWidth));
+                w.setType(STTblWidth.DXA);
+            }
+        }
+    }
+
+    private String awtColorToHex(Color color) {
+        return String.format("%02X%02X%02X", color.getRed(), color.getGreen(), color.getBlue());
     }
 
     // ============================= PDF ==============================
