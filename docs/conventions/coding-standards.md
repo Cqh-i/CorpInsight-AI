@@ -79,9 +79,14 @@ src/main/java/com/corpinsight
 - **文件下载**：成功时返回二进制流，设置 `Content-Type` 和 `Content-Disposition` Header。
 - **错误响应**：统一 JSON 格式：
   ```json
-  { "code": 400, "message": "Company name is required" }
+  { "code": "100001", "message": "Company name is required" }
   ```
-- HTTP 状态码：`400` 参数校验失败，`500` 服务端错误。
+- 业务响应码（`code`）使用 6 位字符串，与 HTTP 状态码解耦：
+  - `"000000"` — 业务成功（用于返回 JSON 时，文件流不使用此结构）
+  - `"1xxxxx"` — 参数校验 / 客户端错误
+  - `"2xxxxx"` — AI 服务相关错误
+  - 具体编码在 `common/` 中以常量统一定义，禁止硬编码
+- HTTP 状态码保持标准语义：`200` 成功，`400` 客户端错误，`500` 服务端错误。
 - 使用 `@RestControllerAdvice` + `@ExceptionHandler` 全局异常处理。
 
 ### 2.4 JSON 库

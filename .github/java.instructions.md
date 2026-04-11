@@ -37,8 +37,12 @@ src/main/java/com/corpinsight
 ## API Response Format
 
 - File downloads: return binary stream with `Content-Type` and `Content-Disposition` headers.
-- Error responses: unified JSON `{ "code": <httpStatus>, "message": "<description>" }`.
-- HTTP status codes: `400` for validation errors, `500` for server errors.
+- Error responses: unified JSON `{ "code": "<bizCode>", "message": "<description>" }`.
+  - `"000000"` = success (used when returning JSON, not file streams).
+  - Business error codes use a 6-digit string (e.g., `"1xxxxx"` for validation errors, `"2xxxxx"` for AI service errors).
+  - Define all codes as constants in `common/`. Do NOT hard-code code strings elsewhere.
+  - Do NOT reuse HTTP status codes as business codes.
+- HTTP status codes remain standard: `200` success, `400` bad request, `500` internal error.
 - Use `@RestControllerAdvice` + `@ExceptionHandler` for global exception handling.
 
 ## Testing
