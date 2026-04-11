@@ -268,7 +268,7 @@ public class DocumentService {
             // Section title: Employees & Location
             double y = 0.4;
             addPptxSectionTitle(slide, "Employees & Location", margin, y, leftW);
-            y += 0.45;
+            y += 0.55;
 
             // Employee count
             XSLFTextBox empBox = slide.createTextBox();
@@ -320,7 +320,7 @@ public class DocumentService {
 
             // Section title: Select Customers
             addPptxSectionTitle(slide, "Select Customers", margin, y, leftW);
-            y += 0.45;
+            y += 0.55;
 
             // Customer logos in 3-column grid
             addPptxCustomerLogos(pptx, slide, snapshot.getCustomers(), margin, y, leftW);
@@ -331,7 +331,7 @@ public class DocumentService {
             double rightY = 3.8;
 
             addPptxSectionTitle(slide, "Revenue Composition", rightX, rightY, rightW);
-            rightY += 0.45;
+            rightY += 0.55;
 
             // Pie chart + legend side by side
             if (chartPng != null && chartPng.length > 0) {
@@ -371,7 +371,7 @@ public class DocumentService {
 
         // Divider line below title
         XSLFTextBox divider = slide.createTextBox();
-        double divY = y + 0.32;
+        double divY = y + 0.45;
         double pad = w * 0.1;
         divider.setAnchor(new Rectangle2D.Double((x + pad) * 72, divY * 72, (w - 2 * pad) * 72, 0.02 * 72));
         divider.setFillColor(AWT_DIVIDER);
