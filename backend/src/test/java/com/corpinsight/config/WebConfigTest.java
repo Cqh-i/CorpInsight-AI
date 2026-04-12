@@ -45,6 +45,17 @@ class WebConfigTest {
     }
 
     @Test
+    void corsAllowsViteDevServerFallbackPort() throws Exception {
+        mockMvc.perform(options("/api/generate")
+                        .header("Origin", "http://localhost:5174")
+                        .header("Access-Control-Request-Method", "POST")
+                        .header("Access-Control-Request-Headers", "Content-Type"))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Access-Control-Allow-Origin", "http://localhost:5174"))
+                .andExpect(header().string("Access-Control-Allow-Methods", "POST"));
+    }
+
+    @Test
     void corsRejectsUnknownOrigin() throws Exception {
         mockMvc.perform(options("/api/generate")
                         .header("Origin", "http://evil.com")
