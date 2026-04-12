@@ -659,10 +659,48 @@ public class DocumentService {
         styleDocxSectionTitle(cell.getParagraphs().get(0), "Revenue Composition");
         addDocxDivider(cell);
 
+        // Insert a nested 1×2 table via insertNewTbl (properly registered in POI)
+        XWPFParagraph anchor = cell.addParagraph();
+        org.apache.xmlbeans.XmlCursor cursor = anchor.getCTP().newCursor();
+        XWPFTable chartTable = cell.insertNewTbl(cursor);
+        cursor.dispose();
+
+        // insertNewTbl creates an empty table; createRow() on an empty table
+        // produces a row with 0 cells, so we must add cells via createCell()
+        XWPFTableRow chartRow = chartTable.createRow();
+        XWPFTableCell chartCell = chartRow.createCell();
+        XWPFTableCell legendCell = chartRow.createCell();
+        removeDocxTableBorders(chartTable);
+
+        // Set column widths: ~55% chart, ~45% legend
+        int chartColW = 4000;
+        int legendColW = 3339;
+        CTTblPr nestedTblPr = chartTable.getCTTbl().getTblPr();
+        if (nestedTblPr == null) nestedTblPr = chartTable.getCTTbl().addNewTblPr();
+        CTTblWidth nestedTblW = nestedTblPr.isSetTblW() ? nestedTblPr.getTblW() : nestedTblPr.addNewTblW();
+        nestedTblW.setW(BigInteger.valueOf(chartColW + legendColW));
+        nestedTblW.setType(STTblWidth.DXA);
+
+        CTTcPr chartTcPr = chartCell.getCTTc().isSetTcPr()
+                ? chartCell.getCTTc().getTcPr() : chartCell.getCTTc().addNewTcPr();
+        CTTblWidth chartW = chartTcPr.isSetTcW() ? chartTcPr.getTcW() : chartTcPr.addNewTcW();
+        chartW.setW(BigInteger.valueOf(chartColW));
+        chartW.setType(STTblWidth.DXA);
+        chartTcPr.addNewVAlign().setVal(
+                org.openxmlformats.schemas.wordprocessingml.x2006.main.STVerticalJc.CENTER);
+
+        CTTcPr legendTcPr = legendCell.getCTTc().isSetTcPr()
+                ? legendCell.getCTTc().getTcPr() : legendCell.getCTTc().addNewTcPr();
+        CTTblWidth legendW = legendTcPr.isSetTcW() ? legendTcPr.getTcW() : legendTcPr.addNewTcW();
+        legendW.setW(BigInteger.valueOf(legendColW));
+        legendW.setType(STTblWidth.DXA);
+        legendTcPr.addNewVAlign().setVal(
+                org.openxmlformats.schemas.wordprocessingml.x2006.main.STVerticalJc.CENTER);
+
+        // Left cell: pie chart image
         if (chartPng != null && chartPng.length > 0) {
-            XWPFParagraph chartPara = cell.addParagraph();
+            XWPFParagraph chartPara = chartCell.getParagraphs().get(0);
             chartPara.setAlignment(ParagraphAlignment.CENTER);
-            chartPara.setSpacingAfter(40);
             XWPFRun chartRun = chartPara.createRun();
             int chartEmu = Units.toEMU(140);
             try (ByteArrayInputStream bis = new ByteArrayInputStream(chartPng)) {
@@ -670,10 +708,12 @@ public class DocumentService {
             }
         }
 
+        // Right cell: legend items
         for (int i = 0; i < segments.size(); i++) {
             RevenueSegment seg = segments.get(i);
-            XWPFParagraph legendPara = cell.addParagraph();
-            legendPara.setAlignment(ParagraphAlignment.CENTER);
+            XWPFParagraph legendPara = (i == 0)
+                    ? legendCell.getParagraphs().get(0) : legendCell.addParagraph();
+            legendPara.setAlignment(ParagraphAlignment.LEFT);
             legendPara.setSpacingAfter(0);
 
             XWPFRun square = legendPara.createRun();

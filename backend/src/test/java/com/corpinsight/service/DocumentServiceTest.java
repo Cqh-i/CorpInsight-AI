@@ -171,6 +171,9 @@ class DocumentServiceTest {
         // Verify it's a valid DOCX (ZIP-based OOXML)
         try (XWPFDocument doc = new XWPFDocument(new ByteArrayInputStream(docx))) {
             assertTrue(doc.getTables().size() >= 1, "Should have at least 1 table");
+            // Verify chart image is present (relationship not lost by nested table)
+            assertTrue(doc.getAllPictures().size() >= 1,
+                    "DOCX should contain at least the chart image, got " + doc.getAllPictures().size());
         }
     }
 
