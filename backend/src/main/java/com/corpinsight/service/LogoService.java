@@ -12,6 +12,7 @@ import org.springframework.stereotype.Service;
 import javax.imageio.ImageIO;
 import java.net.InetSocketAddress;
 import java.net.Proxy;
+import java.net.URI;
 import java.awt.Color;
 import java.awt.Font;
 import java.awt.FontMetrics;
@@ -48,6 +49,25 @@ public class LogoService {
         if (proxyHost != null && !proxyHost.isBlank() && proxyPort > 0) {
             builder.proxy(new Proxy(Proxy.Type.HTTP, new InetSocketAddress(proxyHost, proxyPort)));
             log.info("LogoService using proxy {}:{}", proxyHost, proxyPort);
+        } else {
+            // Fallback: parse standard HTTP_PROXY / HTTPS_PROXY env vars
+            String envProxy = System.getenv("HTTPS_PROXY");
+            if (envProxy == null || envProxy.isBlank()) {
+                envProxy = System.getenv("HTTP_PROXY");
+            }
+            if (envProxy != null && !envProxy.isBlank()) {
+                try {
+                    URI proxyUri = URI.create(envProxy);
+                    String host = proxyUri.getHost();
+                    int port = proxyUri.getPort();
+                    if (host != null && port > 0) {
+                        builder.proxy(new Proxy(Proxy.Type.HTTP, new InetSocketAddress(host, port)));
+                        log.info("LogoService using proxy from env: {}:{}", host, port);
+                    }
+                } catch (IllegalArgumentException e) {
+                    log.warn("Failed to parse proxy env var '{}': {}", envProxy, e.getMessage());
+                }
+            }
         }
         this.httpClient = builder.build();
         this.executor = Executors.newFixedThreadPool(6);
@@ -66,8 +86,7 @@ public class LogoService {
     private void fetchLogo(Customer customer) {
         String domain = customer.getDomain();
         if (domain == null || domain.isBlank()) {
-            log.warn("No domain for customer: {}, generating placeholder", customer.getName());
-            customer.setLogoBytes(generatePlaceholder(customer.getName()));
+            log.warn("No domain for customer: {}, skipping logo fetch", customer.getName());
             return;
         }
 
@@ -91,9 +110,8 @@ public class LogoService {
             return;
         }
 
-        // Final fallback: text placeholder
-        log.warn("All logo sources failed for {}, generating placeholder", customer.getName());
-        customer.setLogoBytes(generatePlaceholder(customer.getName()));
+        // All sources failed — leave logoBytes null for text fallback in document renderers
+        log.warn("All logo sources failed for {}, will use text fallback", customer.getName());
     }
 
     private byte[] downloadImage(String url, String source, String customerName) {

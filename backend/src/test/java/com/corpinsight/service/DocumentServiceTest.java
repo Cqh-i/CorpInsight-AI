@@ -85,7 +85,7 @@ class DocumentServiceTest {
     }
 
     @Test
-    void generatePdf_withNoLogos_usesTextFallback() {
+    void generatePdf_withNoLogos_usesTextFallback() throws IOException {
         CompanySnapshot snapshot = buildSnapshot();
         // Clear logo bytes to test text fallback
         snapshot.getCustomers().forEach(c -> c.setLogoBytes(null));
@@ -95,6 +95,15 @@ class DocumentServiceTest {
 
         assertNotNull(pdf);
         assertTrue(pdf.length > 1000);
+
+        // Verify full company names appear as text in PDF
+        try (PdfDocument pdfDoc = new PdfDocument(new PdfReader(new ByteArrayInputStream(pdf)))) {
+            String text = PdfTextExtractor.getTextFromPage(pdfDoc.getPage(1));
+            assertTrue(text.contains("Microsoft"),
+                    "PDF should contain customer name 'Microsoft' when logo unavailable, got: " + text);
+            assertTrue(text.contains("Dell"),
+                    "PDF should contain customer name 'Dell' when logo unavailable, got: " + text);
+        }
     }
 
     @Test
