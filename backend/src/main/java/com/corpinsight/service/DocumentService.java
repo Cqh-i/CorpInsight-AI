@@ -3,10 +3,12 @@ package com.corpinsight.service;
 import com.corpinsight.model.CompanySnapshot;
 import com.corpinsight.model.CompanySnapshot.Customer;
 import com.corpinsight.model.CompanySnapshot.RevenueSegment;
+import com.itextpdf.io.font.PdfEncodings;
 import com.itextpdf.io.image.ImageDataFactory;
 import com.itextpdf.kernel.colors.DeviceRgb;
 import com.itextpdf.kernel.font.PdfFont;
 import com.itextpdf.kernel.font.PdfFontFactory;
+import com.itextpdf.kernel.font.PdfFontFactory.EmbeddingStrategy;
 import com.itextpdf.kernel.geom.PageSize;
 import com.itextpdf.kernel.pdf.PdfDocument;
 import com.itextpdf.kernel.pdf.PdfWriter;
@@ -59,11 +61,14 @@ import org.springframework.stereotype.Service;
 
 import java.awt.Color;
 import java.awt.Dimension;
+import java.awt.GraphicsEnvironment;
 import java.awt.geom.Rectangle2D;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.math.BigInteger;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.List;
 
 @Service
@@ -89,6 +94,22 @@ public class DocumentService {
             new DeviceRgb(0x79, 0x55, 0x48),
     };
 
+    // System CJK font paths to try in order of preference
+    private static final String[] CJK_FONT_PATHS = {
+            "C:/Windows/Fonts/msyh.ttc,0",      // Microsoft YaHei Regular
+            "C:/Windows/Fonts/simsun.ttc,0",     // SimSun
+            "C:/Windows/Fonts/simhei.ttf",       // SimHei
+            "/usr/share/fonts/truetype/noto/NotoSansCJK-Regular.ttc,0",
+            "/System/Library/Fonts/PingFang.ttc,0",
+    };
+    private static final String[] CJK_BOLD_FONT_PATHS = {
+            "C:/Windows/Fonts/msyhbd.ttc,0",     // Microsoft YaHei Bold
+            "C:/Windows/Fonts/simsun.ttc,0",     // SimSun (no bold variant)
+            "C:/Windows/Fonts/simhei.ttf",       // SimHei
+            "/usr/share/fonts/truetype/noto/NotoSansCJK-Bold.ttc,0",
+            "/System/Library/Fonts/PingFang.ttc,0",
+    };
+
     public byte[] generatePdf(CompanySnapshot snapshot, byte[] chartPng) {
         try (ByteArrayOutputStream baos = new ByteArrayOutputStream()) {
             PdfWriter writer = new PdfWriter(baos);
@@ -99,8 +120,8 @@ public class DocumentService {
             float hMargin = 50;
             doc.setMargins(vMargin, hMargin, vMargin, hMargin);
 
-            PdfFont font = PdfFontFactory.createFont("Helvetica");
-            PdfFont boldFont = PdfFontFactory.createFont("Helvetica-Bold");
+            PdfFont font = createCjkFont(CJK_FONT_PATHS, "Helvetica");
+            PdfFont boldFont = createCjkFont(CJK_BOLD_FONT_PATHS, "Helvetica-Bold");
 
             // A4 landscape: 842 x 595
             float availableHeight = PageSize.A4.rotate().getHeight() - vMargin * 2;
@@ -750,5 +771,23 @@ public class DocumentService {
 
     private Cell createNoBorderCell() {
         return new Cell().setBorder(Border.NO_BORDER).setPadding(2);
+    }
+
+    private PdfFont createCjkFont(String[] fontPaths, String fallbackName) throws IOException {
+        for (String path : fontPaths) {
+            String filePath = path.contains(",") ? path.substring(0, path.indexOf(',')) : path;
+            if (Files.exists(Path.of(filePath))) {
+                try {
+                    PdfFont font = PdfFontFactory.createFont(path,
+                            PdfEncodings.IDENTITY_H, EmbeddingStrategy.PREFER_EMBEDDED);
+                    log.info("Using CJK font: {}", path);
+                    return font;
+                } catch (Exception e) {
+                    log.warn("Failed to load CJK font {}: {}", path, e.getMessage());
+                }
+            }
+        }
+        log.warn("No CJK font found, falling back to {}", fallbackName);
+        return PdfFontFactory.createFont(fallbackName);
     }
 }

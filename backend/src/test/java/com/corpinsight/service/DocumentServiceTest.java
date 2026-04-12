@@ -3,6 +3,9 @@ package com.corpinsight.service;
 import com.corpinsight.model.CompanySnapshot;
 import com.corpinsight.model.CompanySnapshot.Customer;
 import com.corpinsight.model.CompanySnapshot.RevenueSegment;
+import com.itextpdf.kernel.pdf.PdfDocument;
+import com.itextpdf.kernel.pdf.PdfReader;
+import com.itextpdf.kernel.pdf.canvas.parser.PdfTextExtractor;
 import org.apache.poi.xslf.usermodel.XMLSlideShow;
 import org.apache.poi.xwpf.usermodel.XWPFDocument;
 import org.junit.jupiter.api.BeforeEach;
@@ -184,6 +187,55 @@ class DocumentServiceTest {
         assertTrue(docx.length > 500);
         try (XWPFDocument doc = new XWPFDocument(new ByteArrayInputStream(docx))) {
             assertTrue(doc.getTables().size() >= 1);
+        }
+    }
+
+    // ============================= CJK support =============================
+
+    private CompanySnapshot buildChineseSnapshot() {
+        CompanySnapshot s = new CompanySnapshot();
+        s.setCompanyName("腾讯控股有限公司");
+        s.setTicker("0700.HK");
+        s.setEmployeeCount("108,000+");
+        s.setFoundedYear(1998);
+        s.setHeadquarters("深圳，中国");
+
+        List<Customer> customers = new ArrayList<>();
+        String[] names = {"华为", "中国平安", "京东", "美团", "阿里巴巴", "字节跳动"};
+        for (String name : names) {
+            Customer c = new Customer();
+            c.setName(name);
+            c.setDomain(name + ".com");
+            LogoService logoService = new LogoService("", "", 0);
+            c.setLogoBytes(logoService.generatePlaceholder(name));
+            customers.add(c);
+        }
+        s.setCustomers(customers);
+
+        List<RevenueSegment> segs = new ArrayList<>();
+        segs.add(seg("增值服务", 52.0));
+        segs.add(seg("网络广告", 15.0));
+        segs.add(seg("金融科技及企业服务", 32.0));
+        segs.add(seg("其他", 1.0));
+        s.setRevenueSegments(segs);
+
+        return s;
+    }
+
+    @Test
+    void generatePdf_chineseText_rendersCorrectly() throws IOException {
+        CompanySnapshot snapshot = buildChineseSnapshot();
+        byte[] chartPng = chartService.generatePieChartNoLegend(snapshot.getRevenueSegments());
+        byte[] pdf = documentService.generatePdf(snapshot, chartPng);
+
+        assertNotNull(pdf);
+        assertTrue(pdf.length > 1000);
+
+        // Extract text from PDF and verify Chinese content is present
+        try (PdfDocument pdfDoc = new PdfDocument(new PdfReader(new ByteArrayInputStream(pdf)))) {
+            String text = PdfTextExtractor.getTextFromPage(pdfDoc.getPage(1));
+            assertTrue(text.contains("深圳"), "PDF should contain headquarters '深圳' but got: " + text);
+            assertTrue(text.contains("增值服务"), "PDF should contain segment name '增值服务' but got: " + text);
         }
     }
 }

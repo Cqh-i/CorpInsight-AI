@@ -48,6 +48,7 @@ public class AIService {
     public CompanySnapshot fetchCompanyData(String companyInput, String language) {
         String prompt = buildPrompt(companyInput, language);
         String jsonContent = callDeepSeekApi(prompt);
+        log.debug("DeepSeek raw response JSON: {}", jsonContent);
         return parseResponse(jsonContent);
     }
 

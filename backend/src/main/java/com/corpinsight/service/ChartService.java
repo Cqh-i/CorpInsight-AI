@@ -13,6 +13,7 @@ import org.springframework.stereotype.Service;
 
 import java.awt.Color;
 import java.awt.Font;
+import java.awt.GraphicsEnvironment;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.text.DecimalFormat;
@@ -35,6 +36,29 @@ public class ChartService {
             new Color(0x00, 0xBC, 0xD4),  // Cyan
             new Color(0x79, 0x55, 0x48),  // Brown
     };
+
+    // CJK-capable font family names to try in order
+    private static final String[] CJK_FONT_FAMILIES = {
+            "Microsoft YaHei UI", "Microsoft YaHei", "SimHei", "SimSun",
+            "Noto Sans SC", "Noto Sans CJK SC", "PingFang SC", "WenQuanYi Micro Hei"
+    };
+    private final String chartFontName;
+
+    public ChartService() {
+        this.chartFontName = detectCjkFont();
+        log.info("Chart font: {}", chartFontName);
+    }
+
+    private String detectCjkFont() {
+        var availableFonts = java.util.Set.of(
+                GraphicsEnvironment.getLocalGraphicsEnvironment().getAvailableFontFamilyNames());
+        for (String name : CJK_FONT_FAMILIES) {
+            if (availableFonts.contains(name)) {
+                return name;
+            }
+        }
+        return Font.SANS_SERIF;
+    }
 
     public byte[] generatePieChart(List<RevenueSegment> segments) {
         return generatePieChart(segments, DEFAULT_WIDTH, DEFAULT_HEIGHT);
@@ -84,11 +108,11 @@ public class ChartService {
         plot.setLabelGenerator(new StandardPieSectionLabelGenerator(
                 showLegend ? "{0} ({2})" : "{2}",
                 new DecimalFormat("0"), new DecimalFormat("0.0%")));
-        plot.setLabelFont(new Font(Font.SANS_SERIF, Font.PLAIN, 12));
+        plot.setLabelFont(new Font(chartFontName, Font.PLAIN, 12));
         plot.setLabelBackgroundPaint(new Color(255, 255, 255, 200));
 
         if (showLegend && chart.getLegend() != null) {
-            chart.getLegend().setItemFont(new Font(Font.SANS_SERIF, Font.PLAIN, 12));
+            chart.getLegend().setItemFont(new Font(chartFontName, Font.PLAIN, 12));
         }
 
         try (ByteArrayOutputStream baos = new ByteArrayOutputStream()) {
