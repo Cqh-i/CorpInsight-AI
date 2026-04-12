@@ -146,11 +146,11 @@
     - 依赖：步骤 4、7、8、9
     - 文件: `backend/src/main/java/com/corpinsight/controller/CompanyController.java`
     - 验收标准：
-      - [ ] 发送合法请求后返回 200 和对应格式的文件
-      - [ ] 响应 Header 包含正确的 Content-Type 和 Content-Disposition
-      - [ ] company 为空时返回 400 错误
-      - [ ] format 不合法时返回 400 错误
-      - [ ] AI API 调用失败时返回 500 并附带错误信息
+      - [x] 发送合法请求后返回 200 和对应格式的文件
+      - [x] 响应 Header 包含正确的 Content-Type 和 Content-Disposition
+      - [x] company 为空时返回 400 错误
+      - [x] format 不合法时返回 400 错误
+      - [x] AI API 调用失败时返回 500 并附带错误信息
 
 11. **实现前端 UI** — 包含生成表单和主题切换：
     - 组件：`SnapshotForm.vue`
