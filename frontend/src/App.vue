@@ -1,7 +1,14 @@
-<script setup>
-import HelloWorld from './components/HelloWorld.vue'
-</script>
-
 <template>
-  <HelloWorld />
+  <SnapshotForm />
 </template>
+
+<script>
+import SnapshotForm from './components/SnapshotForm.vue'
+
+export default {
+  name: 'App',
+  components: {
+    SnapshotForm
+  }
+}
+</script>

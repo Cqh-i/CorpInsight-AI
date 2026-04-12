@@ -18,6 +18,7 @@
 | 饼图 | ECharts Java（后端生成）|
 | 文档库 | Apache POI (DOCX/PPTX) + iText (PDF) |
 | Logo 获取 | AI 生成公司域名 → Logo.dev API → Google Favicon → 文字回退 |
+| AI 辅助开发 | chrome-devtools-mcp（截图/调试/Lighthouse）+ Context7（组件库文档查询）|
 
 ---
 
@@ -171,12 +172,12 @@
     - 依赖：步骤 2
     - 文件: `frontend/src/App.vue`, `frontend/src/components/SnapshotForm.vue`, `frontend/src/components/ThemeToggle.vue`, `frontend/src/styles/theme.css`
     - 验收标准：
-      - [ ] 页面包含输入框、格式选择、语言选择、生成按钮
-      - [ ] 点击生成后显示加载动画，完成后自动下载文件
-      - [ ] 输入为空时生成按钮禁用或提示错误
-      - [ ] 后端报错时显示友好错误提示
-      - [ ] 主题切换在跟随系统/浅色/深色之间切换正常
-      - [ ] 主题选择刷新后保持
+      - [x] 页面包含输入框、格式选择、语言选择、生成按钮
+      - [x] 点击生成后显示加载动画，完成后自动下载文件
+      - [x] 输入为空时生成按钮禁用或提示错误
+      - [x] 后端报错时显示友好错误提示
+      - [x] 主题切换在跟随系统/浅色/深色之间切换正常
+      - [x] 主题选择刷新后保持
 
 ### Phase 5: 联调与优化
 

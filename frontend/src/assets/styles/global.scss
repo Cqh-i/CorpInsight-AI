@@ -1,0 +1,55 @@
+// Theme variables for CorpInsight AI
+// Light mode (default)
+:root {
+  --ciai-color-bg: #ffffff;
+  --ciai-color-bg-card: #f9fafb;
+  --ciai-color-text: #1f2937;
+  --ciai-color-text-secondary: #6b7280;
+  --ciai-color-border: #e5e7eb;
+  --ciai-color-primary: #409eff;
+  --ciai-color-primary-hover: #337ecc;
+  --ciai-color-error: #f56c6c;
+  --ciai-color-shadow: rgba(0, 0, 0, 0.08);
+}
+
+// Dark mode
+.dark {
+  --ciai-color-bg: #141414;
+  --ciai-color-bg-card: #1d1e1f;
+  --ciai-color-text: #e5eaf3;
+  --ciai-color-text-secondary: #a3a6ad;
+  --ciai-color-border: #414243;
+  --ciai-color-primary: #409eff;
+  --ciai-color-primary-hover: #79bbff;
+  --ciai-color-error: #f89898;
+  --ciai-color-shadow: rgba(0, 0, 0, 0.3);
+}
+
+// Global resets
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  font-family: 'Helvetica Neue', Helvetica, 'PingFang SC', 'Hiragino Sans GB',
+    'Microsoft YaHei', Arial, sans-serif;
+  color: var(--ciai-color-text);
+  background-color: var(--ciai-color-bg);
+  transition: background-color 0.3s, color 0.3s;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  min-height: 100vh;
+}
+
+#app {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
