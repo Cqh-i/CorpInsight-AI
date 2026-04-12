@@ -185,8 +185,8 @@
     - 依赖：步骤 1
     - 文件: `backend/src/main/java/com/corpinsight/config/WebConfig.java`
     - 验收标准：
-      - [ ] 前端 dev server 请求后端 API 无跨域错误
-      - [ ] 仅允许必要的源和方法
+      - [x] 前端 dev server 请求后端 API 无跨域错误
+      - [x] 仅允许必要的源和方法
 
 13. **生成 3 家示例公司输出** — NVDA、腾讯(0700.HK)、Samsung：
     - 分别生成 PDF/DOCX/PPTX 各一份放入 `samples/` 目录
