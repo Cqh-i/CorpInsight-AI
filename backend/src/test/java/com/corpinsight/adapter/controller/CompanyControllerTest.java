@@ -120,7 +120,8 @@ class CompanyControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"company\":\"\",\"format\":\"pdf\"}"))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.error").value("company is required"));
+                .andExpect(jsonPath("$.code").value("100001"))
+                .andExpect(jsonPath("$.message").value("company is required"));
     }
 
     @Test
@@ -129,7 +130,8 @@ class CompanyControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"format\":\"pdf\"}"))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.error").value("company is required"));
+                .andExpect(jsonPath("$.code").value("100001"))
+                .andExpect(jsonPath("$.message").value("company is required"));
     }
 
     @Test
@@ -138,7 +140,8 @@ class CompanyControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"company\":\"Intel\",\"format\":\"txt\"}"))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.error").value("Invalid format: txt. Must be one of: pdf, docx, pptx"));
+                .andExpect(jsonPath("$.code").value("100002"))
+                .andExpect(jsonPath("$.message").value("Invalid format: txt. Must be one of: pdf, docx, pptx"));
     }
 
     @Test
@@ -150,7 +153,8 @@ class CompanyControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"company\":\"Intel\",\"format\":\"pdf\"}"))
                 .andExpect(status().isInternalServerError())
-                .andExpect(jsonPath("$.error").value("DeepSeek API timeout"));
+                .andExpect(jsonPath("$.code").value("200001"))
+                .andExpect(jsonPath("$.message").value("DeepSeek API timeout"));
     }
 
     @Test

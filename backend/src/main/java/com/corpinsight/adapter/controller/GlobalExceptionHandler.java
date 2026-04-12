@@ -1,5 +1,8 @@
 package com.corpinsight.adapter.controller;
 
+import com.corpinsight.common.BizCode;
+import com.corpinsight.common.BizException;
+import com.corpinsight.model.ErrorOutput;
 import com.corpinsight.service.AIServiceException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -9,36 +12,34 @@ import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
-import java.util.Map;
-
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
     private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
-    @ExceptionHandler(IllegalArgumentException.class)
-    public ResponseEntity<Map<String, String>> handleBadRequest(IllegalArgumentException ex) {
+    @ExceptionHandler(BizException.class)
+    public ResponseEntity<ErrorOutput> handleBizException(BizException ex) {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                .body(Map.of("error", ex.getMessage()));
+                .body(new ErrorOutput(ex.getCode(), ex.getMessage()));
     }
 
     @ExceptionHandler(HttpMessageNotReadableException.class)
-    public ResponseEntity<Map<String, String>> handleUnreadable(HttpMessageNotReadableException ex) {
+    public ResponseEntity<ErrorOutput> handleUnreadable(HttpMessageNotReadableException ex) {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                .body(Map.of("error", "Invalid request body"));
+                .body(new ErrorOutput(BizCode.INVALID_REQUEST, "Invalid request body"));
     }
 
     @ExceptionHandler(AIServiceException.class)
-    public ResponseEntity<Map<String, String>> handleAIServiceError(AIServiceException ex) {
+    public ResponseEntity<ErrorOutput> handleAIServiceError(AIServiceException ex) {
         log.error("AI service error: {}", ex.getMessage());
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                .body(Map.of("error", ex.getMessage()));
+                .body(new ErrorOutput(BizCode.AI_SERVICE_ERROR, ex.getMessage()));
     }
 
     @ExceptionHandler(RuntimeException.class)
-    public ResponseEntity<Map<String, String>> handleRuntime(RuntimeException ex) {
+    public ResponseEntity<ErrorOutput> handleRuntime(RuntimeException ex) {
         log.error("Unexpected error", ex);
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                .body(Map.of("error", "Internal server error"));
+                .body(new ErrorOutput(BizCode.INTERNAL_ERROR, "Internal server error"));
     }
 }

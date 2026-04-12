@@ -1,6 +1,8 @@
 package com.corpinsight.adapter.controller;
 
-import com.corpinsight.adapter.controller.dto.GenerateRequest;
+import com.corpinsight.adapter.controller.dto.GenerateInput;
+import com.corpinsight.common.BizCode;
+import com.corpinsight.common.BizException;
 import com.corpinsight.model.CompanySnapshot;
 import com.corpinsight.service.AIService;
 import com.corpinsight.service.ChartService;
@@ -40,16 +42,16 @@ public class CompanyController {
     }
 
     @PostMapping("/generate")
-    public ResponseEntity<byte[]> generate(@RequestBody GenerateRequest request) {
+    public ResponseEntity<byte[]> generate(@RequestBody GenerateInput request) {
         // Validate company
         if (request.getCompany() == null || request.getCompany().isBlank()) {
-            throw new IllegalArgumentException("company is required");
+            throw new BizException(BizCode.COMPANY_REQUIRED, "company is required");
         }
 
         // Normalize and validate format
         String format = request.getFormat() != null ? request.getFormat().toLowerCase() : "pdf";
         if (!VALID_FORMATS.contains(format)) {
-            throw new IllegalArgumentException("Invalid format: " + format + ". Must be one of: pdf, docx, pptx");
+            throw new BizException(BizCode.INVALID_FORMAT, "Invalid format: " + format + ". Must be one of: pdf, docx, pptx");
         }
 
         // Normalize language

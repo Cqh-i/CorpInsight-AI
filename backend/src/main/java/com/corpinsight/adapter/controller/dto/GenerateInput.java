@@ -1,6 +1,6 @@
 package com.corpinsight.adapter.controller.dto;
 
-public class GenerateRequest {
+public class GenerateInput {
 
     private String company;
     private String format;
