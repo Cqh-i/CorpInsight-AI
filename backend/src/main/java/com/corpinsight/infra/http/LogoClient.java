@@ -74,7 +74,9 @@ public class LogoClient {
 
     private byte[] downloadImage(String url, String source, String customerName) {
         Request request = new Request.Builder().url(url).build();
-        OutboundContext.addUrl(url);
+        String safeUrl = (logoDevToken != null && !logoDevToken.isBlank())
+                ? url.replace(logoDevToken, "***") : url;
+        OutboundContext.addUrl(safeUrl);
         try (Response response = httpClient.newCall(request).execute()) {
             if (!response.isSuccessful() || response.body() == null) {
                 log.warn("{} failed for {}: HTTP {}", source, customerName, response.code());
