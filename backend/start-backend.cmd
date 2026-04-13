@@ -5,5 +5,5 @@ set PATH=%JAVA_HOME%\bin;%PATH%
 echo Using JAVA_HOME: %JAVA_HOME%
 java -version
 
-cd /d "%~dp0backend"
+cd /d "%~dp0"
 call mvnw.cmd spring-boot:run
