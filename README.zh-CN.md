@@ -52,6 +52,20 @@ npm run dev
 
 在浏览器中打开 `http://localhost:5173`，输入公司名称（如 `NVIDIA`、`Apple`、`腾讯`），选择导出格式和语言，然后点击 **Generate Snapshot**。
 
+## 截图展示
+
+### 前端界面
+
+| 浅色模式 | 深色模式 |
+|:---:|:---:|
+| ![浅色模式](docs/screenshots/Frontend%20UI/light-mode.png) | ![深色模式](docs/screenshots/Frontend%20UI/dark-mode.png) |
+
+### 生成结果
+
+| PDF | DOCX | PPTX |
+|:---:|:---:|:---:|
+| ![PDF](docs/screenshots/result/pdf.png) | ![DOCX](docs/screenshots/result/docx.png) | ![PPTX](docs/screenshots/result/image.png) |
+
 ## 项目结构
 
 ```

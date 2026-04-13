@@ -52,6 +52,20 @@ The frontend starts on `http://localhost:5173` with API requests proxied to the 
 
 Open `http://localhost:5173` in your browser, enter a company name (e.g., `NVIDIA`, `Apple`, `腾讯`), pick a format and language, then click **Generate Snapshot**.
 
+## Screenshots
+
+### Frontend UI
+
+| Light Mode | Dark Mode |
+|:---:|:---:|
+| ![Light Mode](docs/screenshots/Frontend%20UI/light-mode.png) | ![Dark Mode](docs/screenshots/Frontend%20UI/dark-mode.png) |
+
+### Generated Output
+
+| PDF | DOCX | PPTX |
+|:---:|:---:|:---:|
+| ![PDF](docs/screenshots/result/pdf.png) | ![DOCX](docs/screenshots/result/docx.png) | ![PPTX](docs/screenshots/result/image.png) |
+
 ## Project Structure
 
 ```
