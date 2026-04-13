@@ -76,6 +76,7 @@ src/main/java/com/corpinsight
 | 响应 DTO | `*Output` 结尾 | `ErrorOutput` |
 | 传输 DTO | `*DTO` 结尾 | `CustomerDTO` |
 | 异常类 | `*Exception` 结尾 | `AIServiceException` |
+| 枚举类 | `*Enum` 结尾 | `ExportFormatEnum` |
 
 ### 2.3 API 响应格式
 

@@ -3,8 +3,8 @@ package com.corpinsight.adapter.controller;
 import com.corpinsight.adapter.controller.dto.GenerateInput;
 import com.corpinsight.common.BizCode;
 import com.corpinsight.common.BizException;
-import com.corpinsight.common.ExportFormat;
-import com.corpinsight.common.OutputLanguage;
+import com.corpinsight.common.enums.ExportFormatEnum;
+import com.corpinsight.common.enums.OutputLanguageEnum;
 import com.corpinsight.model.CompanySnapshot;
 import jakarta.validation.Valid;
 import com.corpinsight.service.AIService;
@@ -42,11 +42,11 @@ public class CompanyController {
     @PostMapping("/generate")
     public ResponseEntity<byte[]> generate(@Valid @RequestBody GenerateInput request) {
         // Normalize and validate format
-        ExportFormat format;
+        ExportFormatEnum format;
         if (request.getFormat() == null) {
-            format = ExportFormat.PDF;
+            format = ExportFormatEnum.PDF;
         } else {
-            format = ExportFormat.fromString(request.getFormat());
+            format = ExportFormatEnum.fromString(request.getFormat());
             if (format == null) {
                 throw new BizException(BizCode.INVALID_REQUEST,
                         "Invalid format: " + request.getFormat() + ". Must be one of: pdf, docx, pptx");
@@ -54,9 +54,9 @@ public class CompanyController {
         }
 
         // Normalize language
-        OutputLanguage language = OutputLanguage.fromString(request.getLanguage());
+        OutputLanguageEnum language = OutputLanguageEnum.fromString(request.getLanguage());
         if (language == null) {
-            language = OutputLanguage.EN;
+            language = OutputLanguageEnum.EN;
         }
 
         String company = request.getCompany().trim();

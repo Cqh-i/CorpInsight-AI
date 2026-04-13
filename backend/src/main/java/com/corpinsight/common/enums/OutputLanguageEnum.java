@@ -1,13 +1,13 @@
-package com.corpinsight.common;
+package com.corpinsight.common.enums;
 
-public enum OutputLanguage {
+public enum OutputLanguageEnum {
 
     EN("en"),
     ZH("zh");
 
     private final String code;
 
-    OutputLanguage(String code) {
+    OutputLanguageEnum(String code) {
         this.code = code;
     }
 
@@ -15,7 +15,7 @@ public enum OutputLanguage {
         return code;
     }
 
-    public static OutputLanguage fromString(String value) {
+    public static OutputLanguageEnum fromString(String value) {
         if (value == null) {
             return null;
         }

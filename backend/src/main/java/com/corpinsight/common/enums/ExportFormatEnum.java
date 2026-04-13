@@ -1,8 +1,8 @@
-package com.corpinsight.common;
+package com.corpinsight.common.enums;
 
 import org.springframework.http.MediaType;
 
-public enum ExportFormat {
+public enum ExportFormatEnum {
 
     PDF("pdf", MediaType.APPLICATION_PDF),
     DOCX("docx", MediaType.parseMediaType(
@@ -13,7 +13,7 @@ public enum ExportFormat {
     private final String extension;
     private final MediaType contentType;
 
-    ExportFormat(String extension, MediaType contentType) {
+    ExportFormatEnum(String extension, MediaType contentType) {
         this.extension = extension;
         this.contentType = contentType;
     }
@@ -26,7 +26,7 @@ public enum ExportFormat {
         return contentType;
     }
 
-    public static ExportFormat fromString(String value) {
+    public static ExportFormatEnum fromString(String value) {
         if (value == null) {
             return null;
         }

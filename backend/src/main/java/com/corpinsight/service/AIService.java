@@ -1,6 +1,6 @@
 package com.corpinsight.service;
 
-import com.corpinsight.common.OutputLanguage;
+import com.corpinsight.common.enums.OutputLanguageEnum;
 import com.corpinsight.common.utils.GsonUtils;
 import com.corpinsight.model.CompanySnapshot;
 import com.google.gson.JsonArray;
@@ -46,15 +46,15 @@ public class AIService {
                 .build();
     }
 
-    public CompanySnapshot fetchCompanyData(String companyInput, OutputLanguage language) {
+    public CompanySnapshot fetchCompanyData(String companyInput, OutputLanguageEnum language) {
         String prompt = buildPrompt(companyInput, language);
         String jsonContent = callDeepSeekApi(prompt);
         log.debug("DeepSeek raw response JSON: {}", jsonContent);
         return parseResponse(jsonContent);
     }
 
-    private String buildPrompt(String companyInput, OutputLanguage language) {
-        String langInstruction = language == OutputLanguage.ZH
+    private String buildPrompt(String companyInput, OutputLanguageEnum language) {
+        String langInstruction = language == OutputLanguageEnum.ZH
                 ? "All text fields (companyName, headquarters, customer names, revenue segment names) MUST be in Chinese."
                 : "All text fields (companyName, headquarters, customer names, revenue segment names) MUST be in English.";
 

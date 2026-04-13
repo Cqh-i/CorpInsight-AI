@@ -36,6 +36,7 @@ src/main/java/com/corpinsight
 | Output DTO    | `*Output`         | `ErrorOutput`              |
 | Transfer DTO  | `*DTO`            | `CustomerDTO`              |
 | Exception     | `*Exception`      | `AIServiceException`       |
+| Enum          | `*Enum`           | `ExportFormatEnum`         |
 
 ## API Response Format
 
