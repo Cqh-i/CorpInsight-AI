@@ -140,7 +140,7 @@ class CompanyControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"company\":\"Intel\",\"format\":\"txt\"}"))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.code").value("100002"))
+                .andExpect(jsonPath("$.code").value("100001"))
                 .andExpect(jsonPath("$.message").value("Invalid format: txt. Must be one of: pdf, docx, pptx"));
     }
 

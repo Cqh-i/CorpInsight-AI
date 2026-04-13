@@ -48,7 +48,7 @@ public class CompanyController {
         } else {
             format = ExportFormat.fromString(request.getFormat());
             if (format == null) {
-                throw new BizException(BizCode.INVALID_FORMAT,
+                throw new BizException(BizCode.INVALID_REQUEST,
                         "Invalid format: " + request.getFormat() + ". Must be one of: pdf, docx, pptx");
             }
         }

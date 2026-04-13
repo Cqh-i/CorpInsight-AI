@@ -28,11 +28,9 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ErrorOutput> handleValidation(MethodArgumentNotValidException ex) {
         FieldError fieldError = ex.getBindingResult().getFieldError();
-        String field = fieldError != null ? fieldError.getField() : "";
         String message = fieldError != null ? fieldError.getDefaultMessage() : "Validation failed";
-        String code = "company".equals(field) ? BizCode.COMPANY_REQUIRED : BizCode.INVALID_REQUEST;
         return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                .body(new ErrorOutput(code, message));
+                .body(new ErrorOutput(BizCode.INVALID_REQUEST, message));
     }
 
     @ExceptionHandler(HttpMessageNotReadableException.class)
