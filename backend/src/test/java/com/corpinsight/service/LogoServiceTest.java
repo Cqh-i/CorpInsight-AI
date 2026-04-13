@@ -1,5 +1,6 @@
 package com.corpinsight.service;
 
+import com.corpinsight.infra.http.LogoClient;
 import com.corpinsight.model.CompanySnapshot.Customer;
 import org.junit.jupiter.api.Test;
 
@@ -19,7 +20,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class LogoServiceTest {
 
-    private final LogoService logoService = new LogoService("", "", 0);
+    private final LogoClient logoClient = new LogoClient("", "", 0);
+    private final LogoService logoService = new LogoService(logoClient);
 
     @Test
     void generatePlaceholder_returnsValidPng() throws Exception {
@@ -79,7 +81,8 @@ class LogoServiceTest {
 
     @Test
     void parseProxyUrl_validHttpProxy() {
-        LogoService service = new LogoService("", "", 0);
+        LogoClient client = new LogoClient("", "", 0);
+        LogoService service = new LogoService(client);
         // When HTTP_PROXY_HOST/PORT not set, but env HTTP_PROXY exists,
         // the constructor should still parse it — tested via reflection or
         // by verifying the service works without error

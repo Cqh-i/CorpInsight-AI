@@ -1,5 +1,6 @@
 package com.corpinsight.service;
 
+import com.corpinsight.infra.http.DeepSeekClient;
 import com.corpinsight.model.CompanySnapshot;
 import org.junit.jupiter.api.Test;
 
@@ -9,7 +10,8 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class AIServiceTest {
 
-    private final AIService aiService = new AIService(60000L);
+    private final DeepSeekClient deepSeekClient = new DeepSeekClient("", "", "", 60000L);
+    private final AIService aiService = new AIService(deepSeekClient);
 
     @Test
     void parseResponse_validJson_returnsCompanySnapshot() throws Exception {

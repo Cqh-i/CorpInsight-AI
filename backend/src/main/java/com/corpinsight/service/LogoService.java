@@ -1,18 +1,12 @@
 package com.corpinsight.service;
 
+import com.corpinsight.infra.http.LogoClient;
 import com.corpinsight.model.CompanySnapshot.Customer;
-import okhttp3.OkHttpClient;
-import okhttp3.Request;
-import okhttp3.Response;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import javax.imageio.ImageIO;
-import java.net.InetSocketAddress;
-import java.net.Proxy;
-import java.net.URI;
 import java.awt.Color;
 import java.awt.Font;
 import java.awt.FontMetrics;
@@ -25,51 +19,18 @@ import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
-import java.util.concurrent.TimeUnit;
 
 @Service
 public class LogoService {
 
     private static final Logger log = LoggerFactory.getLogger(LogoService.class);
     private static final int LOGO_SIZE = 128;
-    private static final int MIN_IMAGE_BYTES = 100;
 
-    private final OkHttpClient httpClient;
+    private final LogoClient logoClient;
     private final ExecutorService executor;
-    private final String logoDevToken;
 
-    public LogoService(@Value("${logo.dev.token:}") String logoDevToken,
-                        @Value("${http.proxy.host:}") String proxyHost,
-                        @Value("${http.proxy.port:0}") int proxyPort) {
-        this.logoDevToken = logoDevToken;
-        OkHttpClient.Builder builder = new OkHttpClient.Builder()
-                .connectTimeout(10, TimeUnit.SECONDS)
-                .readTimeout(15, TimeUnit.SECONDS)
-                .followRedirects(true);
-        if (proxyHost != null && !proxyHost.isBlank() && proxyPort > 0) {
-            builder.proxy(new Proxy(Proxy.Type.HTTP, new InetSocketAddress(proxyHost, proxyPort)));
-            log.info("LogoService using proxy {}:{}", proxyHost, proxyPort);
-        } else {
-            // Fallback: parse standard HTTP_PROXY / HTTPS_PROXY env vars
-            String envProxy = System.getenv("HTTPS_PROXY");
-            if (envProxy == null || envProxy.isBlank()) {
-                envProxy = System.getenv("HTTP_PROXY");
-            }
-            if (envProxy != null && !envProxy.isBlank()) {
-                try {
-                    URI proxyUri = URI.create(envProxy);
-                    String host = proxyUri.getHost();
-                    int port = proxyUri.getPort();
-                    if (host != null && port > 0) {
-                        builder.proxy(new Proxy(Proxy.Type.HTTP, new InetSocketAddress(host, port)));
-                        log.info("LogoService using proxy from env: {}:{}", host, port);
-                    }
-                } catch (IllegalArgumentException e) {
-                    log.warn("Failed to parse proxy env var '{}': {}", envProxy, e.getMessage());
-                }
-            }
-        }
-        this.httpClient = builder.build();
+    public LogoService(LogoClient logoClient) {
+        this.logoClient = logoClient;
         this.executor = Executors.newFixedThreadPool(6);
     }
 
@@ -90,48 +51,14 @@ public class LogoService {
             return;
         }
 
-        // Strategy 1: Logo.dev API
-        if (logoDevToken != null && !logoDevToken.isBlank()) {
-            String url = "https://img.logo.dev/" + domain + "?token=" + logoDevToken + "&size=128&format=png";
-            byte[] logo = downloadImage(url, "Logo.dev", customer.getName());
-            if (logo != null) {
-                customer.setLogoUrl(url);
-                customer.setLogoBytes(logo);
-                return;
-            }
-        }
-
-        // Strategy 2: Google Favicon API
-        String googleUrl = "https://www.google.com/s2/favicons?domain=" + domain + "&sz=128";
-        byte[] logo = downloadImage(googleUrl, "Google Favicon", customer.getName());
+        byte[] logo = logoClient.fetchLogo(domain, customer.getName());
         if (logo != null) {
-            customer.setLogoUrl(googleUrl);
             customer.setLogoBytes(logo);
             return;
         }
 
         // All sources failed — leave logoBytes null for text fallback in document renderers
         log.warn("All logo sources failed for {}, will use text fallback", customer.getName());
-    }
-
-    private byte[] downloadImage(String url, String source, String customerName) {
-        Request request = new Request.Builder().url(url).build();
-        try (Response response = httpClient.newCall(request).execute()) {
-            if (!response.isSuccessful() || response.body() == null) {
-                log.warn("{} failed for {}: HTTP {}", source, customerName, response.code());
-                return null;
-            }
-            byte[] bytes = response.body().bytes();
-            if (bytes.length < MIN_IMAGE_BYTES) {
-                log.warn("{} returned too-small image for {}: {} bytes", source, customerName, bytes.length);
-                return null;
-            }
-            log.info("Fetched logo for {} from {} ({} bytes)", customerName, source, bytes.length);
-            return bytes;
-        } catch (IOException e) {
-            log.warn("{} error for {}: {}", source, customerName, e.getMessage());
-            return null;
-        }
     }
 
     /**

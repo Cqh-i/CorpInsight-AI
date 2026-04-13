@@ -1,5 +1,6 @@
 package com.corpinsight.service;
 
+import com.corpinsight.infra.http.LogoClient;
 import com.corpinsight.model.CompanySnapshot;
 import com.corpinsight.model.CompanySnapshot.Customer;
 import com.corpinsight.model.CompanySnapshot.RevenueSegment;
@@ -46,7 +47,7 @@ class DocumentServiceTest {
             c.setName(name);
             c.setDomain(name.toLowerCase() + ".com");
             // Use placeholder bytes via LogoService
-            LogoService logoService = new LogoService("", "", 0);
+            LogoService logoService = new LogoService(new LogoClient("", "", 0));
             c.setLogoBytes(logoService.generatePlaceholder(name));
             customers.add(c);
         }
@@ -218,7 +219,7 @@ class DocumentServiceTest {
             Customer c = new Customer();
             c.setName(name);
             c.setDomain(name + ".com");
-            LogoService logoService = new LogoService("", "", 0);
+            LogoService logoService = new LogoService(new LogoClient("", "", 0));
             c.setLogoBytes(logoService.generatePlaceholder(name));
             customers.add(c);
         }
