@@ -60,19 +60,22 @@ CorpInsight AI/
 │   ├── pom.xml
 │   └── src/main/java/com/corpinsight/
 │       ├── adapter/controller/   # REST API (POST /api/generate)
-│       ├── config/               # CORS configuration
+│       ├── common/               # Constants, enums, AOP aspects, utils
+│       ├── config/               # CORS, web configuration
+│       ├── infra/                # Outbound HTTP clients (DeepSeek, Logo)
 │       ├── model/                # CompanySnapshot data model
 │       └── service/              # AI, Logo, Chart, Document services
 ├── frontend/                 # Vue 3 + Vite + Element Plus
 │   └── src/
 │       ├── api/                  # Axios API module
 │       ├── components/           # SnapshotForm, ThemeToggle
+│       ├── constants/            # localStorage keys
 │       └── store/                # Vuex theme state
 ├── docs/
 │   ├── design/                   # Implementation plan
 │   ├── requirements/             # Coding challenge spec
 │   └── conventions/              # Coding standards
-└── samples/                  # Generated sample outputs (gitignored)
+└── samples/                  # Generated sample outputs
 ```
 
 ## Running Tests
