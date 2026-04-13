@@ -3,7 +3,9 @@ package com.corpinsight.adapter.controller;
 import com.corpinsight.adapter.controller.dto.GenerateInput;
 import com.corpinsight.common.BizCode;
 import com.corpinsight.common.BizException;
+import com.corpinsight.common.ExportFormat;
 import com.corpinsight.model.CompanySnapshot;
+import jakarta.validation.Valid;
 import com.corpinsight.service.AIService;
 import com.corpinsight.service.ChartService;
 import com.corpinsight.service.DocumentService;
@@ -11,7 +13,6 @@ import com.corpinsight.service.LogoService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpHeaders;
-import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -25,7 +26,6 @@ import java.util.Set;
 public class CompanyController {
 
     private static final Logger log = LoggerFactory.getLogger(CompanyController.class);
-    private static final Set<String> VALID_FORMATS = Set.of("pdf", "docx", "pptx");
     private static final Set<String> VALID_LANGUAGES = Set.of("en", "zh");
 
     private final AIService aiService;
@@ -42,16 +42,17 @@ public class CompanyController {
     }
 
     @PostMapping("/generate")
-    public ResponseEntity<byte[]> generate(@RequestBody GenerateInput request) {
-        // Validate company
-        if (request.getCompany() == null || request.getCompany().isBlank()) {
-            throw new BizException(BizCode.COMPANY_REQUIRED, "company is required");
-        }
-
+    public ResponseEntity<byte[]> generate(@Valid @RequestBody GenerateInput request) {
         // Normalize and validate format
-        String format = request.getFormat() != null ? request.getFormat().toLowerCase() : "pdf";
-        if (!VALID_FORMATS.contains(format)) {
-            throw new BizException(BizCode.INVALID_FORMAT, "Invalid format: " + format + ". Must be one of: pdf, docx, pptx");
+        ExportFormat format;
+        if (request.getFormat() == null) {
+            format = ExportFormat.PDF;
+        } else {
+            format = ExportFormat.fromString(request.getFormat());
+            if (format == null) {
+                throw new BizException(BizCode.INVALID_FORMAT,
+                        "Invalid format: " + request.getFormat() + ". Must be one of: pdf, docx, pptx");
+            }
         }
 
         // Normalize language
@@ -61,7 +62,7 @@ public class CompanyController {
         }
 
         String company = request.getCompany().trim();
-        log.info("Generating {} for company '{}' (language={})", format, company, language);
+        log.info("Generating {} for company '{}' (language={})", format.getExtension(), company, language);
 
         // 1. Fetch company data from AI
         CompanySnapshot snapshot = aiService.fetchCompanyData(company, language);
@@ -74,27 +75,20 @@ public class CompanyController {
 
         // 4. Generate document
         byte[] document = switch (format) {
-            case "docx" -> documentService.generateDocx(snapshot, chartPng);
-            case "pptx" -> documentService.generatePptx(snapshot, chartPng);
-            default -> documentService.generatePdf(snapshot, chartPng);
+            case DOCX -> documentService.generateDocx(snapshot, chartPng);
+            case PPTX -> documentService.generatePptx(snapshot, chartPng);
+            case PDF -> documentService.generatePdf(snapshot, chartPng);
         };
 
         // 5. Build response
         String ticker = snapshot.getTicker() != null ? snapshot.getTicker() : company;
-        String filename = ticker + "_CompanySnapshot." + format;
-        MediaType contentType = switch (format) {
-            case "docx" -> MediaType.parseMediaType(
-                    "application/vnd.openxmlformats-officedocument.wordprocessingml.document");
-            case "pptx" -> MediaType.parseMediaType(
-                    "application/vnd.openxmlformats-officedocument.presentationml.presentation");
-            default -> MediaType.APPLICATION_PDF;
-        };
+        String filename = ticker + "_CompanySnapshot." + format.getExtension();
 
-        log.info("Generated {} ({} bytes) for '{}'", format.toUpperCase(), document.length, company);
+        log.info("Generated {} ({} bytes) for '{}'", format.name(), document.length, company);
 
         return ResponseEntity.ok()
                 .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + filename + "\"")
-                .contentType(contentType)
+                .contentType(format.getContentType())
                 .body(document);
     }
 }

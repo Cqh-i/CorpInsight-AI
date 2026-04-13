@@ -9,6 +9,8 @@ import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.validation.FieldError;
+import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
@@ -21,6 +23,16 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ErrorOutput> handleBizException(BizException ex) {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                 .body(new ErrorOutput(ex.getCode(), ex.getMessage()));
+    }
+
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    public ResponseEntity<ErrorOutput> handleValidation(MethodArgumentNotValidException ex) {
+        FieldError fieldError = ex.getBindingResult().getFieldError();
+        String field = fieldError != null ? fieldError.getField() : "";
+        String message = fieldError != null ? fieldError.getDefaultMessage() : "Validation failed";
+        String code = "company".equals(field) ? BizCode.COMPANY_REQUIRED : BizCode.INVALID_REQUEST;
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                .body(new ErrorOutput(code, message));
     }
 
     @ExceptionHandler(HttpMessageNotReadableException.class)

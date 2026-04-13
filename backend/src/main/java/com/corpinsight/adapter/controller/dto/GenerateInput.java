@@ -1,7 +1,10 @@
 package com.corpinsight.adapter.controller.dto;
 
+import jakarta.validation.constraints.NotBlank;
+
 public class GenerateInput {
 
+    @NotBlank(message = "company is required")
     private String company;
     private String format;
     private String language;
