@@ -54,6 +54,10 @@
           </el-button>
         </el-form-item>
       </el-form>
+
+      <p class="disclaimer">
+        Data is AI-generated and may not reflect the latest information.
+      </p>
     </el-card>
   </div>
 </template>
@@ -193,5 +197,12 @@ export default {
   width: 100%;
   height: 40px;
   font-size: 16px;
+}
+
+.disclaimer {
+  font-size: 12px;
+  color: var(--el-text-color-secondary);
+  text-align: center;
+  margin: 8px 0 0;
 }
 </style>
