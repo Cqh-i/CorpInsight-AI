@@ -1,3 +1,5 @@
+English | [简体中文](README.zh-CN.md)
+
 # CorpInsight AI
 
 A web application that generates company snapshot documents (PDF / DOCX / PPTX) using AI. Enter a company name or ticker, and the app calls the DeepSeek API to gather structured data, then produces a downloadable one-page report with employee info, customer logos, and a revenue composition pie chart.

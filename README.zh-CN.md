@@ -1,3 +1,5 @@
+[English](README.md) | 简体中文
+
 # CorpInsight AI
 
 一个使用 AI 生成公司快照文档（PDF / DOCX / PPTX）的 Web 应用。输入公司名称或股票代码，应用会调用 DeepSeek API 获取结构化数据，然后生成一份可下载的单页报告，包含员工信息、客户 Logo 和营收构成饼图。
