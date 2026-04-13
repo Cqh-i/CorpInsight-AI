@@ -110,6 +110,15 @@ public class DocumentService {
             "/System/Library/Fonts/PingFang.ttc,0",
     };
 
+    // Resolved font path / fallback name, detected once at construction
+    private final String resolvedFontPath;
+    private final String resolvedBoldFontPath;
+
+    public DocumentService() {
+        this.resolvedFontPath = detectFontPath(CJK_FONT_PATHS, "Helvetica");
+        this.resolvedBoldFontPath = detectFontPath(CJK_BOLD_FONT_PATHS, "Helvetica-Bold");
+    }
+
     public byte[] generatePdf(CompanySnapshot snapshot, byte[] chartPng) {
         try (ByteArrayOutputStream baos = new ByteArrayOutputStream()) {
             PdfWriter writer = new PdfWriter(baos);
@@ -120,8 +129,10 @@ public class DocumentService {
             float hMargin = 50;
             doc.setMargins(vMargin, hMargin, vMargin, hMargin);
 
-            PdfFont font = createCjkFont(CJK_FONT_PATHS, "Helvetica");
-            PdfFont boldFont = createCjkFont(CJK_BOLD_FONT_PATHS, "Helvetica-Bold");
+            PdfFont font = PdfFontFactory.createFont(resolvedFontPath,
+                    PdfEncodings.IDENTITY_H, EmbeddingStrategy.PREFER_EMBEDDED);
+            PdfFont boldFont = PdfFontFactory.createFont(resolvedBoldFontPath,
+                    PdfEncodings.IDENTITY_H, EmbeddingStrategy.PREFER_EMBEDDED);
 
             // A4 landscape: 842 x 595
             float availableHeight = PageSize.A4.rotate().getHeight() - vMargin * 2;
@@ -813,21 +824,15 @@ public class DocumentService {
         return new Cell().setBorder(Border.NO_BORDER).setPadding(2);
     }
 
-    private PdfFont createCjkFont(String[] fontPaths, String fallbackName) throws IOException {
+    private static String detectFontPath(String[] fontPaths, String fallbackName) {
         for (String path : fontPaths) {
             String filePath = path.contains(",") ? path.substring(0, path.indexOf(',')) : path;
             if (Files.exists(Path.of(filePath))) {
-                try {
-                    PdfFont font = PdfFontFactory.createFont(path,
-                            PdfEncodings.IDENTITY_H, EmbeddingStrategy.PREFER_EMBEDDED);
-                    log.info("Using CJK font: {}", path);
-                    return font;
-                } catch (Exception e) {
-                    log.warn("Failed to load CJK font {}: {}", path, e.getMessage());
-                }
+                log.info("Using CJK font: {}", path);
+                return path;
             }
         }
         log.warn("No CJK font found, falling back to {}", fallbackName);
-        return PdfFontFactory.createFont(fallbackName);
+        return fallbackName;
     }
 }
