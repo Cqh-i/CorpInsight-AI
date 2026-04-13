@@ -103,6 +103,8 @@ public class AIService {
         responseFormat.addProperty("type", "json_object");
         requestBody.add("response_format", responseFormat);
 
+        requestBody.addProperty("temperature", 0);
+
         String body = GsonUtils.toJson(requestBody);
         String url = baseUrl + "/v1/chat/completions";
 
