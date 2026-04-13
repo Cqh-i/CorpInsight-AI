@@ -74,7 +74,7 @@ class CompanyControllerTest {
 
     @Test
     void generate_pdf_returns200WithFile() throws Exception {
-        when(aiService.fetchCompanyData(anyString(), anyString())).thenReturn(mockSnapshot);
+        when(aiService.fetchCompanyData(anyString(), any())).thenReturn(mockSnapshot);
         when(chartService.generatePieChartNoLegend(any())).thenReturn(new byte[]{1, 2, 3});
         when(documentService.generatePdf(any(), any())).thenReturn(new byte[]{0x25, 0x50, 0x44, 0x46});
 
@@ -88,7 +88,7 @@ class CompanyControllerTest {
 
     @Test
     void generate_docx_returns200WithFile() throws Exception {
-        when(aiService.fetchCompanyData(anyString(), anyString())).thenReturn(mockSnapshot);
+        when(aiService.fetchCompanyData(anyString(), any())).thenReturn(mockSnapshot);
         when(chartService.generatePieChartNoLegend(any())).thenReturn(new byte[]{1});
         when(documentService.generateDocx(any(), any())).thenReturn(new byte[]{0x50, 0x4B});
 
@@ -102,7 +102,7 @@ class CompanyControllerTest {
 
     @Test
     void generate_pptx_returns200WithFile() throws Exception {
-        when(aiService.fetchCompanyData(anyString(), anyString())).thenReturn(mockSnapshot);
+        when(aiService.fetchCompanyData(anyString(), any())).thenReturn(mockSnapshot);
         when(chartService.generatePieChartNoLegend(any())).thenReturn(new byte[]{1});
         when(documentService.generatePptx(any(), any())).thenReturn(new byte[]{0x50, 0x4B});
 
@@ -146,7 +146,7 @@ class CompanyControllerTest {
 
     @Test
     void generate_aiServiceFailure_returns500() throws Exception {
-        when(aiService.fetchCompanyData(anyString(), anyString()))
+        when(aiService.fetchCompanyData(anyString(), any()))
                 .thenThrow(new AIServiceException("DeepSeek API timeout"));
 
         mockMvc.perform(post("/api/generate")
@@ -159,7 +159,7 @@ class CompanyControllerTest {
 
     @Test
     void generate_defaultFormatIsPdf() throws Exception {
-        when(aiService.fetchCompanyData(anyString(), anyString())).thenReturn(mockSnapshot);
+        when(aiService.fetchCompanyData(anyString(), any())).thenReturn(mockSnapshot);
         when(chartService.generatePieChartNoLegend(any())).thenReturn(new byte[]{1});
         when(documentService.generatePdf(any(), any())).thenReturn(new byte[]{0x25, 0x50});
 

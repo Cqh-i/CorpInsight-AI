@@ -4,6 +4,7 @@ import com.corpinsight.adapter.controller.dto.GenerateInput;
 import com.corpinsight.common.BizCode;
 import com.corpinsight.common.BizException;
 import com.corpinsight.common.ExportFormat;
+import com.corpinsight.common.OutputLanguage;
 import com.corpinsight.model.CompanySnapshot;
 import jakarta.validation.Valid;
 import com.corpinsight.service.AIService;
@@ -19,14 +20,11 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.util.Set;
-
 @RestController
 @RequestMapping("/api")
 public class CompanyController {
 
     private static final Logger log = LoggerFactory.getLogger(CompanyController.class);
-    private static final Set<String> VALID_LANGUAGES = Set.of("en", "zh");
 
     private final AIService aiService;
     private final LogoService logoService;
@@ -56,13 +54,13 @@ public class CompanyController {
         }
 
         // Normalize language
-        String language = request.getLanguage() != null ? request.getLanguage().toLowerCase() : "en";
-        if (!VALID_LANGUAGES.contains(language)) {
-            language = "en";
+        OutputLanguage language = OutputLanguage.fromString(request.getLanguage());
+        if (language == null) {
+            language = OutputLanguage.EN;
         }
 
         String company = request.getCompany().trim();
-        log.info("Generating {} for company '{}' (language={})", format.getExtension(), company, language);
+        log.info("Generating {} for company '{}' (language={})", format.getExtension(), company, language.getCode());
 
         // 1. Fetch company data from AI
         CompanySnapshot snapshot = aiService.fetchCompanyData(company, language);
