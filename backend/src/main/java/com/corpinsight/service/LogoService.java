@@ -16,9 +16,16 @@ import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
+import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.ThreadFactory;
+import java.util.concurrent.ThreadPoolExecutor;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
+
+import org.slf4j.MDC;
 
 @Service
 public class LogoService {
@@ -31,15 +38,35 @@ public class LogoService {
 
     public LogoService(LogoClient logoClient) {
         this.logoClient = logoClient;
-        this.executor = Executors.newFixedThreadPool(6);
+        AtomicInteger counter = new AtomicInteger();
+        ThreadFactory threadFactory = r -> {
+            Thread t = new Thread(r, "logo-fetch-" + counter.incrementAndGet());
+            t.setDaemon(true);
+            return t;
+        };
+        this.executor = new ThreadPoolExecutor(
+                6, 6, 0L, TimeUnit.MILLISECONDS,
+                new LinkedBlockingQueue<>(50),
+                threadFactory,
+                new ThreadPoolExecutor.CallerRunsPolicy());
     }
 
     /**
      * Fetch logos for all customers concurrently.
      */
     public void fetchLogos(List<Customer> customers) {
+        Map<String, String> parentContext = MDC.getCopyOfContextMap();
         List<CompletableFuture<Void>> futures = customers.stream()
-                .map(c -> CompletableFuture.runAsync(() -> fetchLogo(c), executor))
+                .map(c -> CompletableFuture.runAsync(() -> {
+                    if (parentContext != null) {
+                        MDC.setContextMap(parentContext);
+                    }
+                    try {
+                        fetchLogo(c);
+                    } finally {
+                        MDC.clear();
+                    }
+                }, executor))
                 .toList();
         CompletableFuture.allOf(futures.toArray(new CompletableFuture[0])).join();
     }
