@@ -68,3 +68,11 @@ src/main/java/com/corpinsight
 ## Configuration
 
 - Use `application.properties` (not YAML).
+
+## Traffic Logging
+
+- All traffic entry points (`adapter/`) and exit points (`infra/`) are automatically logged via AOP aspect (`TrafficLoggingAspect`).
+- The aspect logs: input parameters (`[IN]`), output result summary (`[OUT]`), and elapsed time in milliseconds.
+- On exception: logs `[ERR]` with exception class name and elapsed time, then re-throws.
+- Do NOT add manual entry/exit log statements in `adapter/` or `infra/` layers — the aspect handles this.
+- Business-specific log statements (e.g., logging normalized values after validation) are allowed.

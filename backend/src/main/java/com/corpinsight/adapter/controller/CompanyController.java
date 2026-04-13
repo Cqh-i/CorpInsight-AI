@@ -82,8 +82,6 @@ public class CompanyController {
         String ticker = snapshot.getTicker() != null ? snapshot.getTicker() : company;
         String filename = ticker + "_CompanySnapshot." + format.getExtension();
 
-        log.info("Generated {} ({} bytes) for '{}'", format.name(), document.length, company);
-
         return ResponseEntity.ok()
                 .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + filename + "\"")
                 .contentType(format.getContentType())
