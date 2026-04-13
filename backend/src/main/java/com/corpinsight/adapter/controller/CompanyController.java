@@ -73,9 +73,9 @@ public class CompanyController {
 
         // 4. Generate document
         byte[] document = switch (format) {
-            case DOCX -> documentService.generateDocx(snapshot, chartPng);
-            case PPTX -> documentService.generatePptx(snapshot, chartPng);
-            case PDF -> documentService.generatePdf(snapshot, chartPng);
+            case DOCX -> documentService.generateDocx(snapshot, chartPng, language);
+            case PPTX -> documentService.generatePptx(snapshot, chartPng, language);
+            case PDF -> documentService.generatePdf(snapshot, chartPng, language);
         };
 
         // 5. Build response

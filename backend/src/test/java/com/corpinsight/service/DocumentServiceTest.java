@@ -1,5 +1,6 @@
 package com.corpinsight.service;
 
+import com.corpinsight.common.enums.OutputLanguageEnum;
 import com.corpinsight.infra.http.LogoClient;
 import com.corpinsight.model.CompanySnapshot;
 import com.corpinsight.model.CompanySnapshot.Customer;
@@ -76,7 +77,7 @@ class DocumentServiceTest {
     void generatePdf_returnsValidPdf() {
         CompanySnapshot snapshot = buildSnapshot();
         byte[] chartPng = chartService.generatePieChart(snapshot.getRevenueSegments());
-        byte[] pdf = documentService.generatePdf(snapshot, chartPng);
+        byte[] pdf = documentService.generatePdf(snapshot, chartPng, OutputLanguageEnum.EN);
 
         assertNotNull(pdf);
         assertTrue(pdf.length > 1000, "PDF should have reasonable size, got " + pdf.length);
@@ -92,7 +93,7 @@ class DocumentServiceTest {
         snapshot.getCustomers().forEach(c -> c.setLogoBytes(null));
         byte[] chartPng = chartService.generatePieChart(snapshot.getRevenueSegments());
 
-        byte[] pdf = documentService.generatePdf(snapshot, chartPng);
+        byte[] pdf = documentService.generatePdf(snapshot, chartPng, OutputLanguageEnum.EN);
 
         assertNotNull(pdf);
         assertTrue(pdf.length > 1000);
@@ -110,7 +111,7 @@ class DocumentServiceTest {
     @Test
     void generatePdf_withNullChart_stillGenerates() {
         CompanySnapshot snapshot = buildSnapshot();
-        byte[] pdf = documentService.generatePdf(snapshot, null);
+        byte[] pdf = documentService.generatePdf(snapshot, null, OutputLanguageEnum.EN);
 
         assertNotNull(pdf);
         assertTrue(pdf.length > 500);
@@ -122,7 +123,7 @@ class DocumentServiceTest {
     void generatePptx_returnsValidPptx() throws IOException {
         CompanySnapshot snapshot = buildSnapshot();
         byte[] chartPng = chartService.generatePieChartNoLegend(snapshot.getRevenueSegments());
-        byte[] pptx = documentService.generatePptx(snapshot, chartPng);
+        byte[] pptx = documentService.generatePptx(snapshot, chartPng, OutputLanguageEnum.EN);
 
         assertNotNull(pptx);
         assertTrue(pptx.length > 1000, "PPTX should have reasonable size, got " + pptx.length);
@@ -138,7 +139,7 @@ class DocumentServiceTest {
         CompanySnapshot snapshot = buildSnapshot();
         snapshot.getCustomers().forEach(c -> c.setLogoBytes(null));
         byte[] chartPng = chartService.generatePieChartNoLegend(snapshot.getRevenueSegments());
-        byte[] pptx = documentService.generatePptx(snapshot, chartPng);
+        byte[] pptx = documentService.generatePptx(snapshot, chartPng, OutputLanguageEnum.EN);
 
         assertNotNull(pptx);
         try (XMLSlideShow show = new XMLSlideShow(new ByteArrayInputStream(pptx))) {
@@ -149,7 +150,7 @@ class DocumentServiceTest {
     @Test
     void generatePptx_withNullChart_stillGenerates() throws IOException {
         CompanySnapshot snapshot = buildSnapshot();
-        byte[] pptx = documentService.generatePptx(snapshot, null);
+        byte[] pptx = documentService.generatePptx(snapshot, null, OutputLanguageEnum.EN);
 
         assertNotNull(pptx);
         assertTrue(pptx.length > 500);
@@ -164,7 +165,7 @@ class DocumentServiceTest {
     void generateDocx_returnsValidDocx() throws IOException {
         CompanySnapshot snapshot = buildSnapshot();
         byte[] chartPng = chartService.generatePieChartNoLegend(snapshot.getRevenueSegments());
-        byte[] docx = documentService.generateDocx(snapshot, chartPng);
+        byte[] docx = documentService.generateDocx(snapshot, chartPng, OutputLanguageEnum.EN);
 
         assertNotNull(docx);
         assertTrue(docx.length > 1000, "DOCX should have reasonable size, got " + docx.length);
@@ -183,7 +184,7 @@ class DocumentServiceTest {
         CompanySnapshot snapshot = buildSnapshot();
         snapshot.getCustomers().forEach(c -> c.setLogoBytes(null));
         byte[] chartPng = chartService.generatePieChartNoLegend(snapshot.getRevenueSegments());
-        byte[] docx = documentService.generateDocx(snapshot, chartPng);
+        byte[] docx = documentService.generateDocx(snapshot, chartPng, OutputLanguageEnum.EN);
 
         assertNotNull(docx);
         try (XWPFDocument doc = new XWPFDocument(new ByteArrayInputStream(docx))) {
@@ -194,7 +195,7 @@ class DocumentServiceTest {
     @Test
     void generateDocx_withNullChart_stillGenerates() throws IOException {
         CompanySnapshot snapshot = buildSnapshot();
-        byte[] docx = documentService.generateDocx(snapshot, null);
+        byte[] docx = documentService.generateDocx(snapshot, null, OutputLanguageEnum.EN);
 
         assertNotNull(docx);
         assertTrue(docx.length > 500);
@@ -239,7 +240,7 @@ class DocumentServiceTest {
     void generatePdf_chineseText_rendersCorrectly() throws IOException {
         CompanySnapshot snapshot = buildChineseSnapshot();
         byte[] chartPng = chartService.generatePieChartNoLegend(snapshot.getRevenueSegments());
-        byte[] pdf = documentService.generatePdf(snapshot, chartPng);
+        byte[] pdf = documentService.generatePdf(snapshot, chartPng, OutputLanguageEnum.ZH);
 
         assertNotNull(pdf);
         assertTrue(pdf.length > 1000);

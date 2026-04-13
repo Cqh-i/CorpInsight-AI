@@ -1,8 +1,10 @@
 package com.corpinsight.service;
 
+import com.corpinsight.common.enums.OutputLanguageEnum;
 import com.corpinsight.model.CompanySnapshot;
 import com.corpinsight.model.CompanySnapshot.Customer;
 import com.corpinsight.model.CompanySnapshot.RevenueSegment;
+import com.corpinsight.model.DocumentLabels;
 import com.itextpdf.io.font.PdfEncodings;
 import com.itextpdf.io.image.ImageDataFactory;
 import com.itextpdf.kernel.colors.DeviceRgb;
@@ -61,7 +63,6 @@ import org.springframework.stereotype.Service;
 
 import java.awt.Color;
 import java.awt.Dimension;
-import java.awt.GraphicsEnvironment;
 import java.awt.geom.Rectangle2D;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
@@ -119,7 +120,8 @@ public class DocumentService {
         this.resolvedBoldFontPath = detectFontPath(CJK_BOLD_FONT_PATHS, "Helvetica-Bold");
     }
 
-    public byte[] generatePdf(CompanySnapshot snapshot, byte[] chartPng) {
+    public byte[] generatePdf(CompanySnapshot snapshot, byte[] chartPng, OutputLanguageEnum language) {
+        DocumentLabels labels = DocumentLabels.of(language);
         try (ByteArrayOutputStream baos = new ByteArrayOutputStream()) {
             PdfWriter writer = new PdfWriter(baos);
             PdfDocument pdfDoc = new PdfDocument(writer);
@@ -145,8 +147,8 @@ public class DocumentService {
             // Row 1, Col 1: Employees + Customers (top-left)
             Cell topLeftCell = createNoBorderCell()
                     .setVerticalAlignment(VerticalAlignment.TOP);
-            addEmployeesSection(topLeftCell, snapshot, font, boldFont);
-            addCustomersSection(topLeftCell, snapshot.getCustomers(), font, boldFont);
+            addEmployeesSection(topLeftCell, snapshot, font, boldFont, labels);
+            addCustomersSection(topLeftCell, snapshot.getCustomers(), font, boldFont, labels);
             mainTable.addCell(topLeftCell);
 
             // Row 1, Col 2: EMPTY (top-right whitespace)
@@ -158,7 +160,7 @@ public class DocumentService {
             // Row 2, Col 2: Revenue Composition (bottom-right)
             Cell bottomRightCell = createNoBorderCell()
                     .setVerticalAlignment(VerticalAlignment.TOP);
-            addRevenueSection(bottomRightCell, snapshot.getRevenueSegments(), chartPng, font, boldFont);
+            addRevenueSection(bottomRightCell, snapshot.getRevenueSegments(), chartPng, font, boldFont, labels);
             mainTable.addCell(bottomRightCell);
 
             doc.add(mainTable);
@@ -173,32 +175,32 @@ public class DocumentService {
     }
 
     private void addEmployeesSection(Cell container, CompanySnapshot snapshot,
-                                     PdfFont font, PdfFont boldFont) {
-        container.add(createSectionTitle("Employees & Location", boldFont));
+                                     PdfFont font, PdfFont boldFont, DocumentLabels labels) {
+        container.add(createSectionTitle(labels.employeesAndLocation(), boldFont));
         container.add(createDivider());
 
         container.add(new Paragraph()
                 .add(new Text(snapshot.getEmployeeCount()).setFont(boldFont).setFontSize(18).setFontColor(TEXT_COLOR))
-                .add(new Text("  total employees").setFont(font).setFontSize(10).setFontColor(TEXT_COLOR))
+                .add(new Text(labels.totalEmployees()).setFont(font).setFontSize(10).setFontColor(TEXT_COLOR))
                 .setTextAlignment(TextAlignment.CENTER)
                 .setMarginTop(6));
 
         container.add(new Paragraph()
-                .add(new Text("Founded in year ").setFont(font).setFontSize(11).setFontColor(TEXT_COLOR))
+                .add(new Text(labels.foundedInYear()).setFont(font).setFontSize(11).setFontColor(TEXT_COLOR))
                 .add(new Text(String.valueOf(snapshot.getFoundedYear())).setFont(boldFont).setFontSize(11).setFontColor(TEXT_COLOR))
                 .setTextAlignment(TextAlignment.CENTER)
                 .setMarginTop(2));
 
         container.add(new Paragraph()
-                .add(new Text("Headquartered in ").setFont(font).setFontSize(11).setFontColor(TEXT_COLOR))
+                .add(new Text(labels.headquarteredIn()).setFont(font).setFontSize(11).setFontColor(TEXT_COLOR))
                 .add(new Text(snapshot.getHeadquarters()).setFont(boldFont).setFontSize(11).setFontColor(TEXT_COLOR))
                 .setTextAlignment(TextAlignment.CENTER)
                 .setMarginTop(2).setMarginBottom(12));
     }
 
     private void addCustomersSection(Cell container, List<Customer> customers,
-                                     PdfFont font, PdfFont boldFont) {
-        container.add(createSectionTitle("Select Customers", boldFont));
+                                     PdfFont font, PdfFont boldFont, DocumentLabels labels) {
+        container.add(createSectionTitle(labels.selectCustomers(), boldFont));
         container.add(createDivider());
 
         int count = Math.min(customers.size(), 6);
@@ -246,8 +248,8 @@ public class DocumentService {
     }
 
     private void addRevenueSection(Cell container, List<RevenueSegment> segments,
-                                   byte[] chartPng, PdfFont font, PdfFont boldFont) {
-        container.add(createSectionTitle("Revenue Composition", boldFont)
+                                   byte[] chartPng, PdfFont font, PdfFont boldFont, DocumentLabels labels) {
+        container.add(createSectionTitle(labels.revenueComposition(), boldFont)
                 .setTextAlignment(TextAlignment.CENTER));
         container.add(createDivider());
 
@@ -310,7 +312,8 @@ public class DocumentService {
 
     // ============================= PPTX =============================
 
-    public byte[] generatePptx(CompanySnapshot snapshot, byte[] chartPng) {
+    public byte[] generatePptx(CompanySnapshot snapshot, byte[] chartPng, OutputLanguageEnum language) {
+        DocumentLabels labels = DocumentLabels.of(language);
         try (XMLSlideShow pptx = new XMLSlideShow();
              ByteArrayOutputStream baos = new ByteArrayOutputStream()) {
             pptx.setPageSize(new Dimension(SLIDE_W / EMU * 72, SLIDE_H / EMU * 72));
@@ -323,7 +326,7 @@ public class DocumentService {
 
             // Section title: Employees & Location
             double y = 0.4;
-            addPptxSectionTitle(slide, "Employees & Location", margin, y, leftW);
+            addPptxSectionTitle(slide, labels.employeesAndLocation(), margin, y, leftW);
             y += 0.55;
 
             // Employee count
@@ -337,7 +340,7 @@ public class DocumentService {
             empCount.setBold(true);
             empCount.setFontColor(AWT_TEXT);
             XSLFTextRun empLabel = empPara.addNewTextRun();
-            empLabel.setText("  total employees");
+            empLabel.setText(labels.totalEmployees());
             empLabel.setFontSize(11.0);
             empLabel.setFontColor(AWT_TEXT);
             y += 0.45;
@@ -348,7 +351,7 @@ public class DocumentService {
             XSLFTextParagraph foundedPara = foundedBox.addNewTextParagraph();
             foundedPara.setTextAlign(TextParagraph.TextAlign.CENTER);
             XSLFTextRun foundedPre = foundedPara.addNewTextRun();
-            foundedPre.setText("Founded in year ");
+            foundedPre.setText(labels.foundedInYear());
             foundedPre.setFontSize(11.0);
             foundedPre.setFontColor(AWT_TEXT);
             XSLFTextRun foundedVal = foundedPara.addNewTextRun();
@@ -364,7 +367,7 @@ public class DocumentService {
             XSLFTextParagraph hqPara = hqBox.addNewTextParagraph();
             hqPara.setTextAlign(TextParagraph.TextAlign.CENTER);
             XSLFTextRun hqPre = hqPara.addNewTextRun();
-            hqPre.setText("Headquartered in ");
+            hqPre.setText(labels.headquarteredIn());
             hqPre.setFontSize(11.0);
             hqPre.setFontColor(AWT_TEXT);
             XSLFTextRun hqVal = hqPara.addNewTextRun();
@@ -375,7 +378,7 @@ public class DocumentService {
             y += 0.55;
 
             // Section title: Select Customers
-            addPptxSectionTitle(slide, "Select Customers", margin, y, leftW);
+            addPptxSectionTitle(slide, labels.selectCustomers(), margin, y, leftW);
             y += 0.55;
 
             // Customer logos in 3-column grid
@@ -386,7 +389,7 @@ public class DocumentService {
             double rightW = 5.8;
             double rightY = 3.8;
 
-            addPptxSectionTitle(slide, "Revenue Composition", rightX, rightY, rightW);
+            addPptxSectionTitle(slide, labels.revenueComposition(), rightX, rightY, rightW);
             rightY += 0.55;
 
             // Pie chart + legend side by side
@@ -509,7 +512,8 @@ public class DocumentService {
 
     private static final int POI_PICTURE_TYPE_PNG = 6;
 
-    public byte[] generateDocx(CompanySnapshot snapshot, byte[] chartPng) {
+    public byte[] generateDocx(CompanySnapshot snapshot, byte[] chartPng, OutputLanguageEnum language) {
+        DocumentLabels labels = DocumentLabels.of(language);
         try (XWPFDocument doc = new XWPFDocument();
              ByteArrayOutputStream baos = new ByteArrayOutputStream()) {
 
@@ -546,14 +550,14 @@ public class DocumentService {
 
             // Top-left: Employees & Location + Select Customers
             XWPFTableCell topLeft = table.getRow(0).getCell(0);
-            addDocxEmployeesSection(topLeft, snapshot);
-            addDocxCustomersSection(topLeft, snapshot.getCustomers());
+            addDocxEmployeesSection(topLeft, snapshot, labels);
+            addDocxCustomersSection(topLeft, snapshot.getCustomers(), labels);
 
             // Top-right and Bottom-left: empty (default paragraph)
 
             // Bottom-right: Revenue Composition
             XWPFTableCell bottomRight = table.getRow(1).getCell(1);
-            addDocxRevenueSection(bottomRight, snapshot.getRevenueSegments(), chartPng);
+            addDocxRevenueSection(bottomRight, snapshot.getRevenueSegments(), chartPng, labels);
 
             // Minimize the mandatory trailing paragraph to prevent a blank second page
             XWPFParagraph trailing = doc.createParagraph();
@@ -572,8 +576,8 @@ public class DocumentService {
         }
     }
 
-    private void addDocxEmployeesSection(XWPFTableCell cell, CompanySnapshot snapshot) {
-        styleDocxSectionTitle(cell.getParagraphs().get(0), "Employees & Location");
+    private void addDocxEmployeesSection(XWPFTableCell cell, CompanySnapshot snapshot, DocumentLabels labels) {
+        styleDocxSectionTitle(cell.getParagraphs().get(0), labels.employeesAndLocation());
         addDocxDivider(cell);
 
         XWPFParagraph empPara = cell.addParagraph();
@@ -586,7 +590,7 @@ public class DocumentService {
         empCount.setFontSize(18);
         empCount.setColor("333333");
         XWPFRun empLabel = empPara.createRun();
-        empLabel.setText("  total employees");
+        empLabel.setText(labels.totalEmployees());
         empLabel.setFontSize(10);
         empLabel.setColor("333333");
 
@@ -594,7 +598,7 @@ public class DocumentService {
         foundedPara.setAlignment(ParagraphAlignment.CENTER);
         foundedPara.setSpacingAfter(40);
         XWPFRun foundedPre = foundedPara.createRun();
-        foundedPre.setText("Founded in year ");
+        foundedPre.setText(labels.foundedInYear());
         foundedPre.setFontSize(11);
         foundedPre.setColor("333333");
         XWPFRun foundedVal = foundedPara.createRun();
@@ -607,7 +611,7 @@ public class DocumentService {
         hqPara.setAlignment(ParagraphAlignment.CENTER);
         hqPara.setSpacingAfter(240);
         XWPFRun hqPre = hqPara.createRun();
-        hqPre.setText("Headquartered in ");
+        hqPre.setText(labels.headquarteredIn());
         hqPre.setFontSize(11);
         hqPre.setColor("333333");
         XWPFRun hqVal = hqPara.createRun();
@@ -617,9 +621,9 @@ public class DocumentService {
         hqVal.setColor("333333");
     }
 
-    private void addDocxCustomersSection(XWPFTableCell cell, List<Customer> customers) {
+    private void addDocxCustomersSection(XWPFTableCell cell, List<Customer> customers, DocumentLabels labels) {
         XWPFParagraph title = cell.addParagraph();
-        styleDocxSectionTitle(title, "Select Customers");
+        styleDocxSectionTitle(title, labels.selectCustomers());
         addDocxDivider(cell);
 
         int count = Math.min(customers.size(), 6);
@@ -665,9 +669,9 @@ public class DocumentService {
     }
 
     private void addDocxRevenueSection(XWPFTableCell cell, List<RevenueSegment> segments,
-                                        byte[] chartPng)
+                                        byte[] chartPng, DocumentLabels labels)
             throws IOException, InvalidFormatException {
-        styleDocxSectionTitle(cell.getParagraphs().get(0), "Revenue Composition");
+        styleDocxSectionTitle(cell.getParagraphs().get(0), labels.revenueComposition());
         addDocxDivider(cell);
 
         // Insert a nested 1×2 table via insertNewTbl (properly registered in POI)
