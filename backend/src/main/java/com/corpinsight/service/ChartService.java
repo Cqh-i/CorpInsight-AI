@@ -104,14 +104,16 @@ public class ChartService {
             plot.setSectionPaint(segments.get(i).getName(), PALETTE[i % PALETTE.length]);
         }
 
-        // Label format: percentage only for no-legend, full for with-legend
+        // Pie label: integer percentage only (e.g. "46%")
         plot.setLabelGenerator(new StandardPieSectionLabelGenerator(
-                showLegend ? "{0} ({2})" : "{2}",
-                new DecimalFormat("0"), new DecimalFormat("0.0%")));
+                "{2}", new DecimalFormat("0"), new DecimalFormat("0%")));
         plot.setLabelFont(new Font(chartFontName, Font.PLAIN, 12));
         plot.setLabelBackgroundPaint(new Color(255, 255, 255, 200));
 
         if (showLegend && chart.getLegend() != null) {
+            // Legend: "Name: 45.7%" with one decimal
+            plot.setLegendLabelGenerator(new StandardPieSectionLabelGenerator(
+                    "{0}: {2}", new DecimalFormat("0"), new DecimalFormat("0.0%")));
             chart.getLegend().setItemFont(new Font(chartFontName, Font.PLAIN, 12));
         }
 
