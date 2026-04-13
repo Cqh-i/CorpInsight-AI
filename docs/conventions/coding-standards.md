@@ -110,6 +110,14 @@ src/main/java/com/corpinsight
 
 执行 `mvn test`，测试全部通过后再提交代码。
 
+### 2.8 禁止魔法值
+
+禁止在代码中出现未经定义的魔法字符串（Magic String）和魔法数值（Magic Number）。所有具有业务含义的字面量必须定义为 `static final` 常量或枚举，集中管理、统一引用。
+
+### 2.9 Guard Clause（卫语句）
+
+使用 Guard Clause 减少条件嵌套：先处理异常/边界情况并提前 `return`（或 `throw`），保持主逻辑在方法最外层，禁止不必要的 `if-else` 深层嵌套。
+
 ---
 
 ## 三、前端规范（Vue 3 / Vite）

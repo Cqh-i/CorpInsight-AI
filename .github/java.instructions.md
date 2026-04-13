@@ -59,6 +59,11 @@ src/main/java/com/corpinsight
 
 - Use Gson (not Jackson) for JSON serialization / deserialization.
 
+## No Magic Values
+
+- Do NOT use raw literals with business meaning directly in code (magic strings / magic numbers).
+- Define them as `static final` constants or enums, and reference from a central location.
+
 ## Configuration
 
 - Use `application.properties` (not YAML).
